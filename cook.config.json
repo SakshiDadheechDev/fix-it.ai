@@ -1,0 +1,24 @@
+{
+    "name": "CodeRoko",
+    "author": "cook",
+    "stir": true,
+    "cmd": {
+        "serve": [
+            "pnpm run dev"
+        ],
+        "build": [
+            "echo"
+        ],
+        "clean": [
+            "echo"
+        ]
+    },
+    "template": {
+        "name": "",
+        "category": "",
+        "date": "",
+        "author": "",
+        "stack": [],
+        "github": ""
+    }
+}
