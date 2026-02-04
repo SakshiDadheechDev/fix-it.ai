@@ -13,6 +13,15 @@ export const config = {
   ai: {
     // Available models for OpenRouter
     availableModels: [
+
+      {
+        id: 'google/gemini-2.5-flash',
+        name: 'Gemini 2.5 Flash',
+        provider: 'Google',
+        description: 'Powerful Gemini flash model',
+        free: false,
+        supportsTools: true
+      },
       {
         id: 'stepfun/step-3.5-flash:free',
         name: 'StepFun Step 3.5 Flash (Free)',
@@ -30,13 +39,13 @@ export const config = {
         supportsTools: true
       }
     ],
-    
+
     // Default model to use
-    defaultModel: 'stepfun/step-3.5-flash:free',
-    
+    defaultModel: 'arcee-ai/trinity-large-preview:free',
+
     // Maximum tokens for responses
     maxTokens: 4096,
-    
+
     // Stop conditions
     maxSteps: 10
   },
@@ -50,14 +59,14 @@ export const config = {
   // UI Configuration
   ui: {
     theme: 'dark', // Options: 'dark', 'light', 'auto'
-    
+
     // Layout
     layout: {
       explorerWidth: 240,  // Width of file explorer in pixels
       chatPanelWidth: 320, // Width of chat panel in pixels
       reportHeight: 256    // Height of analysis report in pixels
     },
-    
+
     // Editor
     editor: {
       fontSize: 14,
@@ -65,7 +74,7 @@ export const config = {
       tabSize: 2,
       lineNumbers: true
     },
-    
+
     // Color scheme
     colors: {
       primary: 'emerald', // Nuxt UI color
@@ -77,7 +86,7 @@ export const config = {
   analysis: {
     // Categories to check by default
     defaultCategories: ['bug', 'security', 'performance', 'style', 'type-safety'],
-    
+
     // Auto-analyze on file change
     autoAnalyze: false
   },

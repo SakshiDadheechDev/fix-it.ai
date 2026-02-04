@@ -1,5 +1,91 @@
 <script setup lang="ts">
+import { ref, onMounted, onUnmounted } from 'vue'
 import { config } from '../config.js'
+
+// Dot matrix background
+const canvasRef = ref<HTMLCanvasElement | null>(null)
+let animationId: number | null = null
+
+onMounted(() => {
+  const canvas = canvasRef.value
+  if (!canvas) return
+  
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  
+  // Set canvas size
+  const resizeCanvas = () => {
+    canvas.width = window.innerWidth
+    canvas.height = window.innerHeight
+  }
+  resizeCanvas()
+  window.addEventListener('resize', resizeCanvas)
+  
+  // Dot configuration
+  const dotSpacing = 30
+  const baseDotSize = 1
+  const maxDotSize = 2.5
+  
+  // Create dots array with random phases
+  interface Dot {
+    x: number
+    y: number
+    phase: number
+    speed: number
+  }
+  
+  const dots: Dot[] = []
+  
+  const initDots = () => {
+    dots.length = 0
+    const cols = Math.ceil(canvas.width / dotSpacing) + 1
+    const rows = Math.ceil(canvas.height / dotSpacing) + 1
+    
+    for (let i = 0; i < cols; i++) {
+      for (let j = 0; j < rows; j++) {
+        dots.push({
+          x: i * dotSpacing,
+          y: j * dotSpacing,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.02 + Math.random() * 0.02
+        })
+      }
+    }
+  }
+  
+  initDots()
+  window.addEventListener('resize', initDots)
+  
+  // Animation loop
+  let time = 0
+  const animate = () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    
+    dots.forEach(dot => {
+      // Calculate pulsing effect
+      const pulse = Math.sin(time * dot.speed + dot.phase)
+      const size = baseDotSize + (pulse + 1) * 0.5 * (maxDotSize - baseDotSize)
+      const alpha = 0.15 + (pulse + 1) * 0.15
+      
+      // Draw dot with emerald glow
+      ctx.beginPath()
+      ctx.arc(dot.x, dot.y, size, 0, Math.PI * 2)
+      ctx.fillStyle = `rgba(52, 211, 153, ${alpha})` // emerald-400
+      ctx.fill()
+    })
+    
+    time += 1
+    animationId = requestAnimationFrame(animate)
+  }
+  
+  animate()
+  
+  onUnmounted(() => {
+    if (animationId) cancelAnimationFrame(animationId)
+    window.removeEventListener('resize', resizeCanvas)
+    window.removeEventListener('resize', initDots)
+  })
+})
 
 // Features list
 const features = [
@@ -51,7 +137,15 @@ const steps = [
 </script>
 
 <template>
-  <div class="min-h-screen bg-zinc-950 text-zinc-100">
+  <div class="min-h-screen bg-zinc-950 text-zinc-100 relative">
+    <!-- Dot Matrix Background -->
+    <canvas
+      ref="canvasRef"
+      class="fixed inset-0 pointer-events-none z-0"
+    />
+    
+    <!-- Content wrapper with z-index above canvas -->
+    <div class="relative z-10">
     <!-- Navigation -->
     <nav class="fixed top-0 left-0 right-0 z-50 bg-zinc-950/80 backdrop-blur-lg border-b border-zinc-800/50">
       <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
@@ -323,5 +417,6 @@ const steps = [
         </div>
       </div>
     </footer>
+    </div>
   </div>
 </template>

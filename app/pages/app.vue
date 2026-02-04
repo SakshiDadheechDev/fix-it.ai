@@ -1,19 +1,23 @@
 <script setup lang="ts">
-import { config, getCurrentModel, getModelInfo } from '../config.js'
+import { config } from '../config.js'
 
 // Main page component for CodeRoko
 const { currentReport } = useAnalysis()
+const { settings, openSettings, hasUserApiKey } = useSettings()
 
 // Get current model for status bar
 const currentModel = computed(() => {
-  const modelId = getCurrentModel()
-  const modelInfo = getModelInfo(modelId)
+  const modelId = settings.value.selectedModel
+  const modelInfo = config.ai.availableModels.find((m: any) => m.id === modelId)
   return modelInfo?.name?.split('(')[0]?.trim() || 'AI Model'
 })
 </script>
 
 <template>
   <div class="h-screen flex flex-col bg-zinc-950 text-zinc-100 overflow-hidden">
+    <!-- Settings Modal -->
+    <SettingsModal />
+    
     <!-- Top Bar -->
     <header class="h-12 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between px-4 flex-shrink-0">
       <div class="flex items-center gap-3">
@@ -25,6 +29,20 @@ const currentModel = computed(() => {
       </div>
 
       <div class="flex items-center gap-2">
+        <!-- Settings Button -->
+        <UButton
+          icon="i-heroicons-cog-6-tooth"
+          size="sm"
+          :color="hasUserApiKey ? 'primary' : 'warning'"
+          :variant="hasUserApiKey ? 'ghost' : 'soft'"
+          title="Settings"
+          @click="openSettings"
+        >
+          <template v-if="!hasUserApiKey">
+            <span class="text-xs ml-1">Add API Key</span>
+          </template>
+        </UButton>
+        
         <!-- GitHub Link -->
         <UButton
           icon="i-simple-icons-github"

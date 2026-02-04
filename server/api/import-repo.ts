@@ -1,5 +1,7 @@
 // API endpoint to import a GitHub repository
 import { runRemoteAction } from 'repomix'
+import * as os from 'node:os'
+import * as path from 'node:path'
 
 // Language detection based on file extension
 const extensionToLanguage: Record<string, string> = {
@@ -114,10 +116,20 @@ export default defineEventHandler(async (event) => {
   console.log('[import-repo] Fetching repository:', repoUrl)
 
   try {
+    // Use /tmp directory for serverless environments (read-only filesystem)
+    const isServerless = typeof process !== 'undefined' && process.env?.VERCEL
+    const tempDir = isServerless ? '/tmp' : os.tmpdir()
+    const outputPath = path.join(tempDir, `repomix-${Date.now()}.xml`)
+    
+    console.log('[import-repo] Using temp output path:', outputPath)
+    
     // Use repomix runRemoteAction to fetch and process remote repo
     const actionResult = await runRemoteAction(
       repoUrl, // Single string, not array
-      {} // CLI options
+      {
+        output: outputPath, // Output to temp directory for serverless
+        copy: false // Don't copy to clipboard
+      }
     )
 
     const result = actionResult.packResult

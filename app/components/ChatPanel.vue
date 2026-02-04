@@ -1,25 +1,22 @@
 <script setup lang="ts">
 import { Chat } from '@ai-sdk/vue'
 import { DefaultChatTransport } from 'ai'
-import { config, getCurrentModel, setCurrentModel, getModelInfo } from '../config.js'
+import { config } from '../config.js'
 
 const { getAllFiles, updateFileByPath } = useFileSystem()
 const { isAnalyzing, startAnalysis, completeAnalysis, markIssueFixed } = useAnalysis()
+const { settings, getApiKey, openSettings, hasUserApiKey } = useSettings()
 
 const chatInput = ref('')
 const messagesContainer = ref<HTMLElement | null>(null)
 
-// Model selection
-const selectedModel = ref(getCurrentModel())
+// Model selection now uses settings
 const showModelSelector = ref(false)
 
-// Watch model changes and persist
-watch(selectedModel, (newModel) => {
-  setCurrentModel(newModel)
-})
-
 // Get current model info for display
-const currentModelInfo = computed(() => getModelInfo(selectedModel.value))
+const currentModelInfo = computed(() => 
+  config.ai.availableModels.find((m: any) => m.id === settings.value.selectedModel)
+)
 
 // Initialize chat - must be done client-side only
 let chat: Chat<any> | null = null
@@ -37,18 +34,20 @@ onMounted(() => {
     api: '/api/chat',
     body: () => {
       const files = getAllFiles()
-      const model = selectedModel.value
+      const model = settings.value.selectedModel
+      const apiKey = getApiKey()
       console.log('[ChatPanel] Preparing body:', { 
         filesCount: files.length, 
-        model
+        model,
+        hasApiKey: !!apiKey
       })
-      return { files, model }
+      return { files, model, apiKey }
     }
   })
 
   chat = new Chat({
     transport,
-    maxSteps: 10, // Allow multiple tool call round trips
+    maxSteps: 15, // Allow multiple tool call round trips (increased for verification)
     onToolCall: async (params: any) => {
       console.log('[ChatPanel] onToolCall triggered:', params)
       
@@ -400,7 +399,8 @@ function getToolIcon(toolName: string): string {
     'getFileContent': 'i-heroicons-document-text',
     'updateFile': 'i-heroicons-pencil-square',
     'listFiles': 'i-heroicons-folder-open',
-    'createReport': 'i-heroicons-document-chart-bar'
+    'createReport': 'i-heroicons-document-chart-bar',
+    'verifyFix': 'i-heroicons-check-badge'
   }
   return icons[toolName] || 'i-heroicons-wrench-screwdriver'
 }
@@ -439,7 +439,7 @@ function formatToolResult(result: any): string {
       <!-- Model Selector Dropdown -->
       <div v-if="showModelSelector" class="p-2 bg-zinc-950 rounded-lg border border-zinc-800">
         <select
-          v-model="selectedModel"
+          v-model="settings.selectedModel"
           class="w-full bg-zinc-900 text-zinc-200 text-sm rounded px-2 py-1.5 border border-zinc-700 focus:border-emerald-500 focus:outline-none"
         >
           <option
