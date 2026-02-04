@@ -361,6 +361,62 @@ export function useFileSystem() {
     return false
   }
 
+  // Clear all files
+  function clearAllFiles() {
+    files.value = []
+    activeFileId.value = null
+    expandedFolders.value = new Set()
+  }
+
+  // Import files from external source (e.g., GitHub repo)
+  function importFiles(importedFiles: Array<{ path: string; content: string; language: string }>) {
+    // Clear existing files
+    clearAllFiles()
+
+    // Build folder structure from file paths
+    for (const file of importedFiles) {
+      const parts = file.path.split('/').filter(Boolean)
+      const fileName = parts.pop()!
+      
+      // Create folder structure
+      let currentChildren = files.value
+      let currentPath = ''
+      
+      for (const folderName of parts) {
+        currentPath = currentPath ? `${currentPath}/${folderName}` : folderName
+        let folder = currentChildren.find(n => n.name === folderName && n.type === 'folder')
+        
+        if (!folder) {
+          folder = {
+            id: generateId(),
+            name: folderName,
+            type: 'folder',
+            children: [],
+            isExpanded: true
+          }
+          currentChildren.push(folder)
+          expandedFolders.value.add(folder.id)
+        }
+        
+        currentChildren = folder.children!
+      }
+      
+      // Create file in the correct folder
+      const newFile: FileNode = {
+        id: generateId(),
+        name: fileName,
+        type: 'file',
+        content: file.content,
+        language: file.language
+      }
+      currentChildren.push(newFile)
+    }
+
+    // Trigger reactivity
+    files.value = [...files.value]
+    expandedFolders.value = new Set(expandedFolders.value)
+  }
+
   return {
     files: readonly(files),
     activeFile,
@@ -378,6 +434,8 @@ export function useFileSystem() {
     findFileByPath,
     getFilePath,
     getAllFiles,
-    updateFileByPath
+    updateFileByPath,
+    clearAllFiles,
+    importFiles
   }
 }

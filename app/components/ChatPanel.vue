@@ -101,46 +101,60 @@ onMounted(() => {
   })
   
   // Poll for state updates (Chat class doesn't have reactive state)
-  let lastMessageCount = 0
+  let lastUpdateHash = ''
   const updateState = () => {
     if (chat) {
       const newMessages = chat.messages
       const newStatus = chat.status
       
-      // Only update and log when something changes
-      if (newMessages.length !== lastMessageCount || newStatus !== status.value) {
-        console.log('[ChatPanel] State update:', {
-          messagesCount: newMessages.length,
-          status: newStatus,
-          lastMessageRole: newMessages[newMessages.length - 1]?.role,
-          lastMessageHasContent: !!newMessages[newMessages.length - 1]?.content,
-          lastMessageHasToolInvocations: !!newMessages[newMessages.length - 1]?.toolInvocations
-        })
-        lastMessageCount = newMessages.length
+      // Create a hash of the current state to detect ANY changes (including streaming text)
+      const lastMessage = newMessages[newMessages.length - 1]
+      const lastMessageText = lastMessage?.parts?.find((p: any) => p.type === 'text')?.text || ''
+      const currentHash = `${newMessages.length}-${newStatus}-${lastMessageText.length}`
+      
+      // Update when anything changes
+      if (currentHash !== lastUpdateHash) {
+        lastUpdateHash = currentHash
         
         // Update reactive state - create new array to trigger reactivity
-        messages.value = [...newMessages]
+        messages.value = JSON.parse(JSON.stringify(newMessages)) // Deep clone for reactivity
         status.value = newStatus
+        
+        // Scan for tool results that need processing
+        scanMessagesForToolResults()
       }
     }
   }
   
-  // Update state periodically while streaming
-  const interval = setInterval(updateState, 100)
+  // Update state frequently for smooth streaming (every 50ms)
+  const interval = setInterval(updateState, 50)
   onUnmounted(() => clearInterval(interval))
 })
+
+// Track which tool calls we've already processed
+const processedToolCalls = ref<Set<string>>(new Set())
 
 // Scan all messages for tool results and update analysis
 function scanMessagesForToolResults() {
   for (const message of messages.value) {
     if (message.parts && Array.isArray(message.parts)) {
       for (const part of message.parts) {
-        // Check for createReport tool with result
+        // Skip if not a tool part or already processed
+        if (!isToolPart(part)) continue
+        const toolCallId = part.toolCallId
+        if (!toolCallId || processedToolCalls.value.has(toolCallId)) continue
+        
+        // Only process completed tools
+        if (part.state !== 'output-available') continue
+        
         const toolName = getToolName(part)
-        if (toolName === 'createReport' && part.state === 'output-available' && part.output) {
+        
+        // Handle createReport tool
+        if (toolName === 'createReport' && part.output) {
           const result = part.output
           if (result?.issues && Array.isArray(result.issues)) {
             console.log('[ChatPanel] Found createReport result:', result.issues.length, 'issues')
+            processedToolCalls.value.add(toolCallId)
             completeAnalysis(
               result.issues.map((issue: any, idx: number) => ({
                 id: `issue-${idx}`,
@@ -148,6 +162,32 @@ function scanMessagesForToolResults() {
               })),
               result.summary || 'Analysis complete'
             )
+          }
+        }
+        
+        // Handle updateFile tool - mark issues as fixed
+        if (toolName === 'updateFile' && part.output) {
+          const result = part.output
+          if (result?.success && result?.filePath) {
+            console.log('[ChatPanel] Found updateFile result for:', result.filePath)
+            processedToolCalls.value.add(toolCallId)
+            
+            // Update the file content
+            if (result.newContent) {
+              updateFileByPath(result.filePath, result.newContent)
+            }
+            
+            // Mark all issues for this file as fixed
+            const { currentReport } = useAnalysis()
+            if (currentReport.value) {
+              const issuesForFile = currentReport.value.issues.filter(
+                (issue: any) => issue.filePath === result.filePath && !issue.isFixed
+              )
+              issuesForFile.forEach((issue: any) => {
+                console.log('[ChatPanel] Marking issue as fixed:', issue.id)
+                markIssueFixed(issue.id)
+              })
+            }
           }
         }
       }

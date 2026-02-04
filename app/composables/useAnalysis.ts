@@ -63,6 +63,8 @@ export function useAnalysis() {
       const issue = currentReport.value.issues.find(i => i.id === issueId)
       if (issue) {
         issue.isFixed = true
+        // Trigger reactivity by creating a new report object
+        currentReport.value = { ...currentReport.value }
       }
     }
   }
