@@ -1,4 +1,4 @@
-# CodeRoko: Automated and Context-Aware Code Analysis Using Large Language Models for Bug Detection and Repair
+# FixItAI: Automated and Context-Aware Code Analysis Using Large Language Models for Bug Detection and Repair
 
 ## Project Report for Academic Presentation
 
@@ -6,7 +6,7 @@
 
 ## 1. Executive Summary
 
-**CodeRoko** is a web-based AI-powered code analysis tool that demonstrates the practical application of Large Language Models (LLMs) for automated bug detection and code repair. The system provides a complete IDE-like experience where developers can import code from GitHub repositories, analyze it for various issues, and apply AI-suggested fixes with a single click.
+**FixItAI** is a web-based AI-powered code analysis tool that demonstrates the practical application of Large Language Models (LLMs) for automated bug detection and code repair. The system provides a complete IDE-like experience where developers can import code from GitHub repositories, analyze it for various issues, and apply AI-suggested fixes with a single click.
 
 ### Key Achievements
 - Real-time streaming AI responses for immediate feedback
@@ -202,7 +202,7 @@ Traditional tools analyze code syntactically but fail to understand:
 │          ▼                                                           │
 │  ┌────────────────────────────────────────────────────────────────┐ │
 │  │                    SYSTEM PROMPT                                │ │
-│  │  "You are CodeRoko, an expert AI code analysis agent...        │ │
+│  │  "You are FixItAI, an expert AI code analysis agent...        │ │
 │  │   Available files: src/api.ts, src/utils.js...                 │ │
 │  │   Use analyzeCode tool to scan, createReport to report..."     │ │
 │  └────────────────────────────────────────────────────────────────┘ │
@@ -428,7 +428,7 @@ message.parts = [
 
 ### 8.1 Full Project Context
 
-Unlike traditional linters that analyze files in isolation, CodeRoko provides the LLM with:
+Unlike traditional linters that analyze files in isolation, FixItAI provides the LLM with:
 
 ```javascript
 // All files are sent to the AI
@@ -436,7 +436,7 @@ const files = getAllFiles() // From useFileSystem composable
 
 // System prompt includes file list
 const systemPrompt = `
-You are CodeRoko, an expert AI code analysis agent.
+You are FixItAI, an expert AI code analysis agent.
 
 ## Available Files in the Project:
 ${files.map(f => `- ${f.path} (${f.language})`).join('\n')}
@@ -451,7 +451,7 @@ ${files.map(f => `- ${f.path} (${f.language})`).join('\n')}
 
 ### 8.2 Benefits of Context-Awareness
 
-| Aspect | Traditional Tools | CodeRoko (LLM) |
+| Aspect | Traditional Tools | FixItAI (LLM) |
 |--------|-------------------|----------------|
 | Cross-file analysis | Limited/None | Full project understanding |
 | Intent understanding | None | Infers developer intent |
@@ -522,7 +522,7 @@ ${files.map(f => `- ${f.path} (${f.language})`).join('\n')}
 
 ### 10.2 Advantages Over Existing Solutions
 
-| Feature | CodeRoko | GitHub Copilot | SonarQube |
+| Feature | FixItAI | GitHub Copilot | SonarQube |
 |---------|----------|----------------|-----------|
 | Context-aware analysis | Yes | Partial | No |
 | Natural language queries | Yes | Limited | No |
@@ -607,7 +607,7 @@ async function getUser(id) {
 
 ## 13. Conclusion
 
-CodeRoko demonstrates that Large Language Models can effectively:
+FixItAI demonstrates that Large Language Models can effectively:
 
 1. **Understand code semantics** beyond syntax
 2. **Detect complex bugs** that rule-based tools miss
@@ -632,7 +632,7 @@ The project proves that LLM-based code analysis is not just feasible but practic
 ## Appendix A: File Structure
 
 ```
-CodeRoko/
+FixItAI/
 ├── app/
 │   ├── pages/
 │   │   ├── index.vue          # Landing page
@@ -661,7 +661,7 @@ CodeRoko/
 
 ### Slide 1: Title
 - "Automated and Context-Aware Code Analysis Using Large Language Models for Bug Detection and Repair"
-- Project: CodeRoko
+- Project: FixItAI
 
 ### Slide 2: Problem Statement
 - Limitations of traditional static analysis

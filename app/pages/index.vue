@@ -151,7 +151,7 @@ const steps = [
       <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
         <div class="flex items-center gap-2">
           <UIcon name="i-heroicons-code-bracket-square" class="w-7 h-7 text-emerald-400" />
-          <span class="text-xl font-bold">CodeRoko</span>
+          <span class="text-xl font-bold">FixItAI</span>
         </div>
         <div class="flex items-center gap-4">
           <UButton
@@ -247,7 +247,7 @@ const steps = [
             <div class="w-3 h-3 rounded-full bg-red-500"></div>
             <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
             <div class="w-3 h-3 rounded-full bg-green-500"></div>
-            <span class="ml-4 text-sm text-zinc-500">CodeRoko - AI Code Analysis</span>
+            <span class="ml-4 text-sm text-zinc-500">FixItAI - AI Code Analysis</span>
           </div>
           <!-- Mock App Preview -->
           <div class="h-80 md:h-96 flex">
@@ -399,7 +399,7 @@ const steps = [
           class="px-10"
         >
           <UIcon name="i-heroicons-rocket-launch" class="w-5 h-5 mr-2" />
-          Launch CodeRoko
+          Launch FixItAI
         </UButton>
       </div>
     </section>
@@ -409,7 +409,7 @@ const steps = [
       <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
         <div class="flex items-center gap-2 text-zinc-500">
           <UIcon name="i-heroicons-code-bracket-square" class="w-5 h-5" />
-          <span>CodeRoko v{{ config.app.version }}</span>
+          <span>FixItAI v{{ config.app.version }}</span>
         </div>
         <div class="flex items-center gap-6 text-sm text-zinc-500">
           <a href="https://github.com" target="_blank" class="hover:text-zinc-300 transition-colors">GitHub</a>

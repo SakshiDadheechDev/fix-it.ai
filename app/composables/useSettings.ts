@@ -1,7 +1,7 @@
 // Settings composable for API key and preferences management
 import { ref, watch } from 'vue'
 
-const STORAGE_KEY = 'coderoko:settings'
+const STORAGE_KEY = 'fixitai:settings'
 
 export interface AppSettings {
   openrouterApiKey: string

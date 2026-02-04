@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { config } from '../config.js'
 
-// Main page component for CodeRoko
+// Main page component for FixItAI
 const { currentReport } = useAnalysis()
 const { settings, openSettings, hasUserApiKey } = useSettings()
 
@@ -23,7 +23,7 @@ const currentModel = computed(() => {
       <div class="flex items-center gap-3">
         <div class="flex items-center gap-2">
           <UIcon name="i-heroicons-code-bracket-square" class="w-6 h-6 text-emerald-400" />
-          <h1 class="text-lg font-bold text-zinc-100">CodeRoko</h1>
+          <h1 class="text-lg font-bold text-zinc-100">FixItAI</h1>
         </div>
         <UBadge label="AI Code Analysis" color="primary" variant="subtle" size="xs" />
       </div>
@@ -82,7 +82,7 @@ const currentModel = computed(() => {
         :min-width="320"
         :max-width="600"
         :default-width="420"
-        storage-key="coderoko-sidebar-width"
+        storage-key="fixitai-sidebar-width"
         position="right"
       >
         <SidebarPanel />
@@ -106,7 +106,7 @@ const currentModel = computed(() => {
           <UIcon name="i-heroicons-exclamation-triangle" class="w-3 h-3 text-yellow-500" />
           {{ currentReport.totalIssues }} issues found
         </span>
-        <span>CodeRoko v{{ config.app.version }}</span>
+        <span>FixItAI v{{ config.app.version }}</span>
       </div>
     </footer>
   </div>

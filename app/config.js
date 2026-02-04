@@ -1,10 +1,10 @@
-// CodeRoko Configuration
+// FixItAI Configuration
 // This file contains all configurable settings for the application
 
 export const config = {
   // Application Info
   app: {
-    name: 'CodeRoko',
+    name: 'FixItAI',
     version: '1.0.0',
     description: 'AI-Powered Code Analysis Tool'
   },
@@ -102,7 +102,7 @@ export const config = {
 export function getCurrentModel() {
   // Check localStorage first
   if (typeof window !== 'undefined') {
-    const stored = localStorage.getItem('coderoko:model')
+    const stored = localStorage.getItem('fixitai:model')
     if (stored) {
       return stored
     }
@@ -113,7 +113,7 @@ export function getCurrentModel() {
 // Helper function to set current model
 export function setCurrentModel(modelId) {
   if (typeof window !== 'undefined') {
-    localStorage.setItem('coderoko:model', modelId)
+    localStorage.setItem('fixitai:model', modelId)
   }
 }
 
