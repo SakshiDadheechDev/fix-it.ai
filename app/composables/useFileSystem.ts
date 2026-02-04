@@ -1,4 +1,4 @@
-// Virtual file system composable for CodeRoko
+// Virtual file system composable for FixItAI
 import type { FileNode } from '../types'
 import { generateId, detectLanguage } from '../types'
 
@@ -149,6 +149,266 @@ async function getUsersWithPosts(userIds: number[]) {
 
 export { fetchData, loadUsers, authenticateUser, getUsersWithPosts };
 `
+      },
+      {
+        id: generateId(),
+        name: 'Main.java',
+        type: 'file',
+        language: 'java',
+        content: `// Java application with common issues
+import java.util.*;
+import java.sql.*;
+
+public class Main {
+    private static Connection connection;
+    
+    // Bug: Resource leak - connection never closed
+    public static void initDatabase() {
+        try {
+            connection = DriverManager.getConnection("jdbc:mysql://localhost/db");
+        } catch (SQLException e) {
+            // Bug: Empty catch block swallows exception
+        }
+    }
+    
+    // Security: SQL injection vulnerability
+    public static User getUserById(String userId) {
+        try {
+            Statement stmt = connection.createStatement();
+            String query = "SELECT * FROM users WHERE id = '" + userId + "'";
+            ResultSet rs = stmt.executeQuery(query);
+            // Bug: ResultSet and Statement not closed
+            return parseUser(rs);
+        } catch (SQLException e) {
+            return null; // Bug: Returning null instead of handling error
+        }
+    }
+    
+    // Bug: Potential NullPointerException
+    public static String getUserName(User user) {
+        return user.getName().toUpperCase();
+    }
+    
+    // Performance: String concatenation in loop
+    public static String buildReport(List<String> items) {
+        String result = "";
+        for (String item : items) {
+            result += item + "\\n"; // Should use StringBuilder
+        }
+        return result;
+    }
+    
+    // Bug: Comparing strings with ==
+    public static boolean checkStatus(String status) {
+        return status == "active";
+    }
+    
+    // Security: Hardcoded credentials
+    public static void authenticate() {
+        String password = "admin123";
+        String apiKey = "sk-secret-key-12345";
+    }
+    
+    // Bug: Integer overflow not handled
+    public static int multiply(int a, int b) {
+        return a * b;
+    }
+    
+    private static User parseUser(ResultSet rs) {
+        return null;
+    }
+}
+
+class User {
+    private String name;
+    public String getName() { return name; }
+}
+`
+      },
+      {
+        id: generateId(),
+        name: 'app.c',
+        type: 'file',
+        language: 'c',
+        content: `// C application with common issues
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+// Bug: Buffer overflow vulnerability
+void copy_input(char* dest) {
+    char buffer[10];
+    gets(buffer);  // Never use gets() - no bounds checking
+    strcpy(dest, buffer);
+}
+
+// Security: Format string vulnerability
+void log_message(char* user_input) {
+    printf(user_input);  // Should be printf("%s", user_input)
+}
+
+// Bug: Memory leak - allocated memory never freed
+int* create_array(int size) {
+    int* arr = (int*)malloc(size * sizeof(int));
+    // Missing: free(arr) when done
+    return arr;
+}
+
+// Bug: Use after free
+void use_after_free() {
+    char* ptr = (char*)malloc(100);
+    free(ptr);
+    strcpy(ptr, "data");  // Bug: Writing to freed memory
+}
+
+// Bug: Null pointer dereference
+void process_data(int* data) {
+    *data = 42;  // No null check before dereferencing
+}
+
+// Security: Integer overflow leading to buffer overflow
+void allocate_buffer(int count) {
+    int size = count * sizeof(int);  // Can overflow
+    int* buffer = (int*)malloc(size);
+}
+
+// Bug: Off-by-one error
+void copy_string(char* dest, const char* src, int len) {
+    for (int i = 0; i <= len; i++) {  // Should be i < len
+        dest[i] = src[i];
+    }
+}
+
+// Bug: Uninitialized variable
+int sum_array(int* arr, int size) {
+    int sum;  // Bug: Not initialized to 0
+    for (int i = 0; i < size; i++) {
+        sum += arr[i];
+    }
+    return sum;
+}
+
+// Bug: Double free
+void double_free_bug() {
+    char* ptr = (char*)malloc(50);
+    free(ptr);
+    free(ptr);  // Bug: Double free
+}
+
+int main() {
+    char dest[20];
+    copy_input(dest);
+    return 0;
+}
+`
+      },
+      {
+        id: generateId(),
+        name: 'server.cpp',
+        type: 'file',
+        language: 'cpp',
+        content: `// C++ server with common issues
+#include <iostream>
+#include <vector>
+#include <string>
+#include <memory>
+
+class Database {
+public:
+    // Bug: Rule of three violation - missing copy constructor and assignment operator
+    Database() {
+        data = new char[1024];
+    }
+    
+    ~Database() {
+        delete[] data;
+    }
+    
+    // Security: SQL injection
+    std::string query(const std::string& userId) {
+        return "SELECT * FROM users WHERE id = " + userId;
+    }
+    
+private:
+    char* data;
+};
+
+class UserService {
+public:
+    // Bug: Returning reference to local variable
+    std::string& getUserName(int id) {
+        std::string name = "User" + std::to_string(id);
+        return name;  // Bug: Reference to local variable
+    }
+    
+    // Bug: Iterator invalidation
+    void removeInactiveUsers(std::vector<int>& users) {
+        for (auto it = users.begin(); it != users.end(); ++it) {
+            if (*it < 0) {
+                users.erase(it);  // Bug: Iterator invalidated after erase
+            }
+        }
+    }
+    
+    // Memory leak: Raw pointer without proper cleanup
+    void processUsers() {
+        int* buffer = new int[100];
+        // ... processing ...
+        // Bug: Missing delete[] buffer
+    }
+    
+    // Bug: Slicing problem
+    void handleUser(Database db) {  // Should be reference or pointer
+        // Object slicing occurs here
+    }
+};
+
+// Performance: Passing large object by value
+void processData(std::vector<std::string> data) {  // Should be const reference
+    for (const auto& item : data) {
+        std::cout << item << std::endl;
+    }
+}
+
+// Bug: Virtual destructor missing in base class
+class Base {
+public:
+    ~Base() {}  // Should be virtual
+    virtual void process() = 0;
+};
+
+class Derived : public Base {
+public:
+    Derived() {
+        resource = new int[100];
+    }
+    ~Derived() {
+        delete[] resource;
+    }
+    void process() override {}
+private:
+    int* resource;
+};
+
+// Security: Using deprecated unsafe functions
+void copyData(char* dest, const char* src) {
+    strcpy(dest, src);  // Should use strncpy or std::string
+}
+
+// Bug: Exception safety issue
+void unsafeOperation() {
+    int* ptr1 = new int(1);
+    int* ptr2 = new int(2);  // If this throws, ptr1 leaks
+    delete ptr1;
+    delete ptr2;
+}
+
+int main() {
+    Base* obj = new Derived();
+    delete obj;  // Bug: Undefined behavior - non-virtual destructor
+    return 0;
+}
+`
       }
     ]
   },
@@ -158,7 +418,7 @@ export { fetchData, loadUsers, authenticateUser, getUsersWithPosts };
     type: 'file',
     language: 'json',
     content: `{
-  "appName": "CodeRoko Demo",
+  "appName": "FixItAI Demo",
   "version": "1.0.0",
   "apiEndpoint": "https://api.example.com",
   "debugMode": true,

@@ -33,7 +33,7 @@ const currentModel = computed(() => {
         <UButton
           icon="i-heroicons-cog-6-tooth"
           size="sm"
-          :color="hasUserApiKey ? 'primary' : 'warning'"
+          color="neutral"
           :variant="hasUserApiKey ? 'ghost' : 'soft'"
           title="Settings"
           @click="openSettings"

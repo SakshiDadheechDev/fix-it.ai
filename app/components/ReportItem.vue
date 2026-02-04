@@ -12,15 +12,9 @@ const emit = defineEmits<{
 
 const expanded = ref(false)
 
-// Get severity badge color
-function getSeverityColor(severity: string): "error" | "warning" | "info" | "neutral" {
-  const colors: Record<string, "error" | "warning" | "info" | "neutral"> = {
-    'critical': 'error',
-    'high': 'warning',
-    'medium': 'info',
-    'low': 'neutral'
-  }
-  return colors[severity] || 'neutral'
+// Get severity badge color - all neutral for monochrome theme
+function getSeverityColor(severity: string): "neutral" {
+  return 'neutral'
 }
 
 // Get category icon
@@ -86,7 +80,7 @@ function getCategoryColor(category: string): string {
           <UBadge
             v-if="issue.isFixed"
             label="Fixed"
-            color="success"
+            color="neutral"
             size="xs"
           />
         </div>
@@ -130,14 +124,14 @@ function getCategoryColor(category: string): string {
       <!-- Fixed Code -->
       <div v-if="issue.fixedCode" class="mt-3">
         <div class="text-xs text-zinc-500 uppercase tracking-wide mb-1">Fixed Code</div>
-        <pre class="text-xs bg-zinc-900 rounded p-2 text-green-300 overflow-x-auto">{{ issue.fixedCode }}</pre>
+        <pre class="text-xs bg-zinc-900 rounded p-2 text-zinc-300 overflow-x-auto">{{ issue.fixedCode }}</pre>
       </div>
 
       <!-- Actions -->
       <div class="mt-4 flex gap-2" v-if="!issue.isFixed">
         <UButton
           size="xs"
-          color="success"
+          color="neutral"
           icon="i-heroicons-check"
           @click.stop="emit('markFixed')"
         >
@@ -145,7 +139,7 @@ function getCategoryColor(category: string): string {
         </UButton>
         <UButton
           size="xs"
-          color="primary"
+          color="neutral"
           variant="soft"
           icon="i-heroicons-arrow-top-right-on-square"
           @click.stop="emit('click')"

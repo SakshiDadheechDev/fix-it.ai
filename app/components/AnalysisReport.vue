@@ -32,15 +32,9 @@ function goToIssue(issue: AnalysisIssue) {
   }
 }
 
-// Get severity badge color
-function getSeverityColor(severity: string): "error" | "warning" | "info" | "neutral" | "primary" | "secondary" | "success" {
-  const colors: Record<string, "error" | "warning" | "info" | "neutral" | "primary" | "secondary" | "success"> = {
-    'critical': 'error',
-    'high': 'warning',
-    'medium': 'info',
-    'low': 'neutral'
-  }
-  return colors[severity] || 'neutral'
+// Get severity badge color - all neutral for monochrome theme
+function getSeverityColor(severity: string): "neutral" {
+  return 'neutral'
 }
 
 // Get category icon
@@ -87,7 +81,7 @@ const severities = ['critical', 'high', 'medium', 'low']
         <div v-if="currentReport" class="flex items-center gap-2">
           <UBadge 
             :label="`${fixedCount}/${currentReport.totalIssues} fixed`"
-            color="success"
+            color="neutral"
             variant="subtle"
             size="xs"
           />

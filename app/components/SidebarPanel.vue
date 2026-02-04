@@ -65,7 +65,7 @@ const currentModel = computed(() => {
             <UBadge 
               v-if="issueCount > 0"
               :label="String(issueCount)"
-              color="warning"
+              color="neutral"
               size="xs"
             />
           </span>

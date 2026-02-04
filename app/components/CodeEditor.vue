@@ -79,7 +79,7 @@ const currentFileIssues = computed(() => {
       <UBadge
         v-if="currentFileIssues.length > 0"
         :label="`${currentFileIssues.length} issues`"
-        color="warning"
+        color="neutral"
         size="xs"
       />
     </div>

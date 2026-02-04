@@ -10,7 +10,7 @@ export interface AppSettings {
 
 const defaultSettings: AppSettings = {
   openrouterApiKey: '',
-  selectedModel: 'google/gemini-2.5-flash-lite'
+  selectedModel: 'arcee-ai/arcee-blitz'
 }
 
 // Load settings from localStorage

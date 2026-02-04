@@ -110,25 +110,16 @@ const maskedApiKey = computed(() => {
             </span>
           </div>
 
-          <!-- Model Selection -->
+          <!-- Model Info (single model, read-only) -->
           <div>
             <label class="block text-sm font-medium text-zinc-300 mb-2">
               AI Model
             </label>
-            <select
-              v-model="settings.selectedModel"
-              class="w-full bg-zinc-950 text-zinc-200 text-sm rounded-lg px-4 py-3 border border-zinc-700 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500/50 transition-all"
-            >
-              <option
-                v-for="model in config.ai.availableModels"
-                :key="model.id"
-                :value="model.id"
-              >
-                {{ model.name }} {{ model.free ? '(Free)' : '' }}
-              </option>
-            </select>
+            <div class="w-full bg-zinc-950 text-zinc-200 text-sm rounded-lg px-4 py-3 border border-zinc-700">
+              {{ config.ai.availableModels[0]?.name || 'Arcee Blitz' }}
+            </div>
             <p class="mt-2 text-xs text-zinc-500">
-              {{ config.ai.availableModels.find(m => m.id === settings.selectedModel)?.description }}
+              {{ config.ai.availableModels[0]?.description }}
             </p>
           </div>
         </div>

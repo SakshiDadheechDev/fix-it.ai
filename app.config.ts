@@ -1,8 +1,8 @@
-// App configuration for CodeRoko - Dark theme
+// App configuration for FixItAI - Dark theme with neutral palette
 export default defineAppConfig({
   ui: {
     colors: {
-      primary: 'emerald',
+      primary: 'zinc',
       neutral: 'zinc'
     }
   }

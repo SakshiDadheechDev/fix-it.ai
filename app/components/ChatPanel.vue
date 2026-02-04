@@ -10,9 +10,6 @@ const { settings, getApiKey, openSettings, hasUserApiKey } = useSettings()
 const chatInput = ref('')
 const messagesContainer = ref<HTMLElement | null>(null)
 
-// Model selection now uses settings
-const showModelSelector = ref(false)
-
 // Get current model info for display
 const currentModelInfo = computed(() => 
   config.ai.availableModels.find((m: any) => m.id === settings.value.selectedModel)
@@ -420,42 +417,10 @@ function formatToolResult(result: any): string {
   <div class="h-full flex flex-col bg-zinc-900">
     <!-- Quick Actions & Model -->
     <div class="flex-shrink-0 p-3 border-b border-zinc-800 space-y-3">
-      <!-- Model Selector Toggle -->
+      <!-- Model Display (single model, no dropdown) -->
       <div class="flex items-center justify-between">
         <span class="text-xs text-zinc-500">Model</span>
-        <button
-          @click="showModelSelector = !showModelSelector"
-          class="flex items-center gap-1 text-xs text-zinc-400 hover:text-zinc-200 transition-colors"
-        >
-          <span class="truncate max-w-40">{{ currentModelInfo?.name || 'Select Model' }}</span>
-          <UIcon 
-            name="i-heroicons-chevron-down" 
-            class="w-3 h-3 transition-transform"
-            :class="showModelSelector ? 'rotate-180' : ''"
-          />
-        </button>
-      </div>
-
-      <!-- Model Selector Dropdown -->
-      <div v-if="showModelSelector" class="p-2 bg-zinc-950 rounded-lg border border-zinc-800">
-        <select
-          v-model="settings.selectedModel"
-          class="w-full bg-zinc-900 text-zinc-200 text-sm rounded px-2 py-1.5 border border-zinc-700 focus:border-zinc-500 focus:outline-none"
-        >
-          <option
-            v-for="model in config.ai.availableModels"
-            :key="model.id"
-            :value="model.id"
-          >
-            {{ model.name }} {{ model.free ? '(Free)' : '' }}
-          </option>
-        </select>
-        <div v-if="currentModelInfo" class="mt-2 text-xs text-zinc-500">
-          <div class="flex items-center gap-1">
-            <UIcon name="i-heroicons-building-library" class="w-3 h-3" />
-            <span>{{ currentModelInfo.provider }}</span>
-          </div>
-        </div>
+        <span class="text-xs text-zinc-400">{{ currentModelInfo?.name || 'Arcee Blitz' }}</span>
       </div>
 
       <!-- Quick Actions -->
@@ -498,10 +463,10 @@ function formatToolResult(result: any): string {
         <div class="text-xs text-zinc-600 space-y-1">
           <p>I can help you find:</p>
           <div class="flex flex-wrap justify-center gap-2 mt-2">
-            <UBadge label="Bugs" color="error" variant="subtle" size="xs" />
-            <UBadge label="Security Issues" color="warning" variant="subtle" size="xs" />
-            <UBadge label="Performance" color="info" variant="subtle" size="xs" />
-            <UBadge label="Code Style" color="primary" variant="subtle" size="xs" />
+            <UBadge label="Bugs" color="neutral" variant="subtle" size="xs" />
+            <UBadge label="Security Issues" color="neutral" variant="subtle" size="xs" />
+            <UBadge label="Performance" color="neutral" variant="subtle" size="xs" />
+            <UBadge label="Code Style" color="neutral" variant="subtle" size="xs" />
           </div>
         </div>
       </div>

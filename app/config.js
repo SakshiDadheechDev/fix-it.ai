@@ -13,35 +13,18 @@ export const config = {
   ai: {
     // Available models for OpenRouter
     availableModels: [
-
       {
-        id: 'google/gemini-2.5-flash',
-        name: 'Gemini 2.5 Flash',
-        provider: 'Google',
-        description: 'Powerful Gemini flash model',
-        free: false,
-        supportsTools: true
-      },
-      {
-        id: 'stepfun/step-3.5-flash:free',
-        name: 'StepFun Step 3.5 Flash (Free)',
-        provider: 'StepFun',
-        description: 'Fast free model with tool support',
-        free: true,
-        supportsTools: true
-      },
-      {
-        id: 'arcee-ai/trinity-large-preview:free',
-        name: 'Arcee Trinity Large (Free)',
+        id: 'arcee-ai/arcee-blitz',
+        name: 'Arcee Blitz',
         provider: 'Arcee AI',
-        description: 'Large free model with tool support',
+        description: 'Fast and capable model for code analysis',
         free: true,
         supportsTools: true
       }
     ],
 
     // Default model to use
-    defaultModel: 'arcee-ai/trinity-large-preview:free',
+    defaultModel: 'arcee-ai/arcee-blitz',
 
     // Maximum tokens for responses
     maxTokens: 4096,

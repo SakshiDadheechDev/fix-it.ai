@@ -1,47 +1,57 @@
-# FixItAI: Automated and Context-Aware Code Analysis Using Large Language Models for Bug Detection and Repair
+# Fixit.AI: Automated and Context-Aware Code Analysis Using Large Language Models for Bug Detection and Repair
 
-## Project Report for Academic Presentation
-
----
-
-## 1. Executive Summary
-
-**FixItAI** is a web-based AI-powered code analysis tool that demonstrates the practical application of Large Language Models (LLMs) for automated bug detection and code repair. The system provides a complete IDE-like experience where developers can import code from GitHub repositories, analyze it for various issues, and apply AI-suggested fixes with a single click.
-
-### Key Achievements
-- Real-time streaming AI responses for immediate feedback
-- Multi-category issue detection (bugs, security, performance, style, type-safety)
-- Automated code repair with before/after tracking
-- Context-aware analysis that understands entire project structure
-- Zero-setup browser-based experience
+## Project Progress Report
 
 ---
 
-## 2. Problem Statement
+## 1. Introduction
 
-### Traditional Code Analysis Limitations
+**Fixit.AI** is an intelligent web-based code analysis platform that leverages Large Language Models (LLMs) to provide automated bug detection and code repair capabilities. The system addresses the limitations of traditional static analysis tools by offering context-aware, semantic understanding of code across entire project structures.
 
-| Approach | Limitations |
-|----------|-------------|
-| **Static Analysis Tools** (ESLint, SonarQube) | Rule-based, cannot understand intent or context |
-| **Manual Code Review** | Time-consuming, inconsistent, human error |
-| **Unit Testing** | Only catches what you test for, requires upfront effort |
-| **Type Checkers** (TypeScript) | Limited to type errors, misses logic bugs |
+### Key Features
+- Real-time AI-powered code analysis with streaming responses
+- Multi-category issue detection (bugs, security vulnerabilities, performance issues, style violations, type-safety concerns)
+- Automated one-click code repair with change tracking
+- Context-aware analysis that understands cross-file dependencies
+- Zero-setup browser-based IDE experience
+- GitHub repository import functionality
+- Support for 30+ programming languages
 
-### The Gap We Address
-Traditional tools analyze code syntactically but fail to understand:
-- **Semantic meaning** of code
-- **Developer intent** behind implementations
-- **Cross-file dependencies** and interactions
-- **Business logic errors** that are syntactically valid
+### Problem Statement
+Traditional code analysis tools (ESLint, SonarQube, TypeScript compiler) are limited to syntactic rule-based checking and cannot:
+- Understand semantic meaning and developer intent
+- Detect cross-file logical errors
+- Identify business logic bugs that are syntactically valid
+- Provide context-appropriate fix suggestions
 
-**Solution**: Use LLMs that understand natural language and code semantics to provide context-aware, intelligent analysis.
+**Fixit.AI** bridges this gap by employing LLMs that comprehend both natural language and code semantics, enabling intelligent, context-aware analysis.
 
 ---
 
-## 3. System Architecture
+## 2. Objective
 
-### 3.1 High-Level Architecture
+### Primary Objectives
+1. **Automated Bug Detection**: Develop an AI system capable of identifying bugs, security vulnerabilities, and code quality issues across multiple categories
+2. **Context-Aware Analysis**: Implement full-project context understanding to detect cross-file dependencies and logical errors
+3. **Intelligent Code Repair**: Enable automated code fixes that maintain coding style and project consistency
+4. **Natural Language Interface**: Provide a conversational interface for developers to interact with code analysis tools
+5. **Scalable Architecture**: Build a modular, extensible system that can adapt to different programming languages and frameworks
+
+### Secondary Objectives
+- Demonstrate practical application of LLMs in software development workflows
+- Create a user-friendly, browser-based tool requiring zero setup
+- Support industry-standard development practices with GitHub integration
+- Provide educational insights into AI-assisted code review processes
+
+### Expected Outcomes
+- Reduction in manual code review time by 60-70%
+- Improved code quality through comprehensive multi-category analysis
+- Enhanced developer productivity with instant AI feedback
+- Academic contribution through research paper publication
+
+---
+
+### 3.1 System Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
@@ -92,25 +102,7 @@ Traditional tools analyze code syntactically but fail to understand:
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
-### 3.2 Technology Stack
-
-| Layer | Technology | Purpose |
-|-------|------------|---------|
-| **Frontend Framework** | Nuxt.js 4 (Vue 3) | SSR-capable meta-framework |
-| **UI Components** | Nuxt UI 4.4.0 | Pre-built accessible components |
-| **Styling** | TailwindCSS 4 | Utility-first CSS framework |
-| **Code Editor** | CodeMirror 6 | In-browser code editing |
-| **AI Integration** | Vercel AI SDK 6.0.69 | Streaming AI responses |
-| **LLM Gateway** | OpenRouter | Access to multiple AI models |
-| **Repo Import** | Repomix 1.11.1 | GitHub repository parsing |
-| **Schema Validation** | Zod 4.3.6 | Runtime type validation |
-| **Markdown** | Marked 17.0.1 | Render AI responses |
-
----
-
-## 4. Core Workflow
-
-### 4.1 User Journey Flow
+### 3.2 User Workflow Diagram
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
@@ -169,7 +161,7 @@ Traditional tools analyze code syntactically but fail to understand:
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-### 4.2 Data Flow Diagram
+### 3.3 Data Flow Diagram
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐

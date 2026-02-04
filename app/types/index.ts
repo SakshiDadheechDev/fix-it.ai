@@ -1,4 +1,4 @@
-// TypeScript types for CodeRoko
+// TypeScript types for FixItAI
 
 export interface FileNode {
   id: string
@@ -89,7 +89,11 @@ export function detectLanguage(filename: string): string {
     'rs': 'rust',
     'java': 'java',
     'cpp': 'cpp',
+    'cc': 'cpp',
+    'cxx': 'cpp',
+    'hpp': 'cpp',
     'c': 'c',
+    'h': 'c',
     'cs': 'csharp',
     'php': 'php',
     'html': 'html',
