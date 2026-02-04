@@ -307,7 +307,7 @@ function getToolName(part: any): string {
 // Get tool state color
 function getToolStateColor(state: string): string {
   switch (state) {
-    case 'output-available': return 'text-emerald-400'
+    case 'output-available': return 'text-zinc-300'
     case 'output-error': return 'text-red-400'
     case 'input-streaming': 
     case 'input-available': return 'text-blue-400'
@@ -440,7 +440,7 @@ function formatToolResult(result: any): string {
       <div v-if="showModelSelector" class="p-2 bg-zinc-950 rounded-lg border border-zinc-800">
         <select
           v-model="settings.selectedModel"
-          class="w-full bg-zinc-900 text-zinc-200 text-sm rounded px-2 py-1.5 border border-zinc-700 focus:border-emerald-500 focus:outline-none"
+          class="w-full bg-zinc-900 text-zinc-200 text-sm rounded px-2 py-1.5 border border-zinc-700 focus:border-zinc-500 focus:outline-none"
         >
           <option
             v-for="model in config.ai.availableModels"
@@ -510,7 +510,7 @@ function formatToolResult(result: any): string {
       <template v-for="(message, index) in messages" :key="message.id || index">
         <!-- User Message - Compact with truncation for long messages -->
         <div v-if="message.role === 'user'" class="flex justify-end">
-          <div class="max-w-[90%] bg-emerald-600 text-white rounded-xl rounded-tr-sm overflow-hidden">
+          <div class="max-w-[90%] bg-zinc-700 text-white rounded-xl rounded-tr-sm overflow-hidden">
             <!-- Short message -->
             <p v-if="!isLongText(getMessageText(message))" class="px-3 py-1.5 text-sm">
               {{ getMessageText(message) }}
@@ -519,7 +519,7 @@ function formatToolResult(result: any): string {
             <template v-else>
               <button
                 @click="toggleTextExpand(`user-${index}`)"
-                class="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-emerald-500 transition-colors text-left"
+                class="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-zinc-600 transition-colors text-left"
               >
                 <span class="text-xs truncate flex-1">{{ getTextPreview(getMessageText(message)) }}</span>
                 <UIcon 
@@ -528,7 +528,7 @@ function formatToolResult(result: any): string {
                   :class="isTextExpanded(`user-${index}`) ? 'rotate-180' : ''"
                 />
               </button>
-              <p v-if="isTextExpanded(`user-${index}`)" class="px-3 py-2 text-sm border-t border-emerald-500/30">
+              <p v-if="isTextExpanded(`user-${index}`)" class="px-3 py-2 text-sm border-t border-zinc-600/30">
                 {{ getMessageText(message) }}
               </p>
             </template>
@@ -641,9 +641,9 @@ function formatToolResult(result: any): string {
       <!-- Streaming Indicator -->
       <div v-if="isLoading" class="flex items-center gap-3 text-zinc-400">
         <div class="flex gap-1">
-          <span class="w-2 h-2 bg-emerald-400 rounded-full animate-bounce" style="animation-delay: 0ms"></span>
-          <span class="w-2 h-2 bg-emerald-400 rounded-full animate-bounce" style="animation-delay: 150ms"></span>
-          <span class="w-2 h-2 bg-emerald-400 rounded-full animate-bounce" style="animation-delay: 300ms"></span>
+          <span class="w-2 h-2 bg-zinc-400 rounded-full animate-bounce" style="animation-delay: 0ms"></span>
+          <span class="w-2 h-2 bg-zinc-400 rounded-full animate-bounce" style="animation-delay: 150ms"></span>
+          <span class="w-2 h-2 bg-zinc-400 rounded-full animate-bounce" style="animation-delay: 300ms"></span>
         </div>
         <span class="text-sm">Analyzing...</span>
       </div>
@@ -669,7 +669,7 @@ function formatToolResult(result: any): string {
           v-model="chatInput"
           type="text"
           placeholder="Ask about code issues..."
-          class="flex-1 bg-zinc-950 text-zinc-200 text-sm rounded-xl px-4 py-2.5 border border-zinc-800 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500/50 transition-all"
+          class="flex-1 bg-zinc-950 text-zinc-200 text-sm rounded-xl px-4 py-2.5 border border-zinc-800 focus:border-zinc-600 focus:outline-none focus:ring-1 focus:ring-zinc-600/50 transition-all"
           :disabled="isLoading"
         />
         <UButton

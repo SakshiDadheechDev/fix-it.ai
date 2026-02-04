@@ -102,7 +102,7 @@ const severities = ['critical', 'high', 'medium', 'low']
           @click="selectedCategory = selectedCategory === cat ? null : cat"
           class="p-2 rounded-lg text-center transition-all"
           :class="selectedCategory === cat 
-            ? 'bg-zinc-700 ring-1 ring-emerald-500/50' 
+            ? 'bg-zinc-700 ring-1 ring-zinc-500/50' 
             : 'bg-zinc-800/50 hover:bg-zinc-800'"
         >
           <UIcon 

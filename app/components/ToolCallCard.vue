@@ -62,7 +62,7 @@ const statusColor = computed(() => {
       return 'text-blue-400'
     case 'complete':
     case 'result':
-      return 'text-emerald-400'
+      return 'text-zinc-300'
     case 'error':
       return 'text-red-400'
     default:

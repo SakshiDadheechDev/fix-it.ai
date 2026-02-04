@@ -38,8 +38,8 @@ const maskedApiKey = computed(() => {
         <!-- Header -->
         <div class="flex items-center justify-between mb-6">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center">
-              <UIcon name="i-heroicons-cog-6-tooth" class="w-5 h-5 text-emerald-400" />
+            <div class="w-10 h-10 rounded-lg bg-zinc-800 flex items-center justify-center">
+              <UIcon name="i-heroicons-cog-6-tooth" class="w-5 h-5 text-zinc-400" />
             </div>
             <div>
               <h2 class="text-lg font-semibold text-zinc-100">Settings</h2>
@@ -66,7 +66,7 @@ const maskedApiKey = computed(() => {
                 v-model="apiKeyInput"
                 :type="showApiKey ? 'text' : 'password'"
                 placeholder="sk-or-v1-..."
-                class="w-full bg-zinc-950 text-zinc-200 text-sm rounded-lg px-4 py-3 pr-20 border border-zinc-700 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500/50 transition-all font-mono"
+                class="w-full bg-zinc-950 text-zinc-200 text-sm rounded-lg px-4 py-3 pr-20 border border-zinc-700 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500/50 transition-all font-mono"
               />
               <div class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
                 <UButton
@@ -91,7 +91,7 @@ const maskedApiKey = computed(() => {
               <a 
                 href="https://openrouter.ai/keys" 
                 target="_blank" 
-                class="text-emerald-400 hover:text-emerald-300 underline"
+                class="text-zinc-400 hover:text-zinc-300 underline"
               >
                 openrouter.ai/keys
               </a>
@@ -99,13 +99,13 @@ const maskedApiKey = computed(() => {
           </div>
 
           <!-- Status Indicator -->
-          <div class="flex items-center gap-2 p-3 rounded-lg" :class="hasUserApiKey ? 'bg-emerald-500/10' : 'bg-zinc-800'">
+          <div class="flex items-center gap-2 p-3 rounded-lg" :class="hasUserApiKey ? 'bg-zinc-800' : 'bg-zinc-800'">
             <UIcon 
               :name="hasUserApiKey ? 'i-heroicons-check-circle' : 'i-heroicons-information-circle'" 
               class="w-5 h-5"
-              :class="hasUserApiKey ? 'text-emerald-400' : 'text-zinc-400'"
+              :class="hasUserApiKey ? 'text-zinc-300' : 'text-zinc-400'"
             />
-            <span class="text-sm" :class="hasUserApiKey ? 'text-emerald-300' : 'text-zinc-400'">
+            <span class="text-sm" :class="hasUserApiKey ? 'text-zinc-300' : 'text-zinc-400'">
               {{ hasUserApiKey ? 'Using your API key' : 'Using server API key (if available)' }}
             </span>
           </div>
@@ -117,7 +117,7 @@ const maskedApiKey = computed(() => {
             </label>
             <select
               v-model="settings.selectedModel"
-              class="w-full bg-zinc-950 text-zinc-200 text-sm rounded-lg px-4 py-3 border border-zinc-700 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500/50 transition-all"
+              class="w-full bg-zinc-950 text-zinc-200 text-sm rounded-lg px-4 py-3 border border-zinc-700 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500/50 transition-all"
             >
               <option
                 v-for="model in config.ai.availableModels"

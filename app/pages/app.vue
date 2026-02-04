@@ -22,7 +22,7 @@ const currentModel = computed(() => {
     <header class="h-12 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between px-4 flex-shrink-0">
       <div class="flex items-center gap-3">
         <div class="flex items-center gap-2">
-          <UIcon name="i-heroicons-code-bracket-square" class="w-6 h-6 text-emerald-400" />
+          <UIcon name="i-heroicons-code-bracket-square" class="w-6 h-6 text-zinc-400" />
           <h1 class="text-lg font-bold text-zinc-100">FixItAI</h1>
         </div>
         <UBadge label="AI Code Analysis" color="primary" variant="subtle" size="xs" />

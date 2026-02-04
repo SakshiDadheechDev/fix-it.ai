@@ -77,7 +77,7 @@ export const config = {
 
     // Color scheme
     colors: {
-      primary: 'emerald', // Nuxt UI color
+      primary: 'neutral', // Nuxt UI color
       neutral: 'zinc'
     }
   },

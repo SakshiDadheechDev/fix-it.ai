@@ -94,7 +94,7 @@ function getCategoryColor(category: string): string {
         <!-- Location -->
         <button 
           @click.stop="emit('click')"
-          class="text-xs text-emerald-400 hover:text-emerald-300 hover:underline mt-1"
+          class="text-xs text-zinc-400 hover:text-zinc-300 hover:underline mt-1"
         >
           {{ issue.filePath }}:{{ issue.line }}
         </button>

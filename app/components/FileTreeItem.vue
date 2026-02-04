@@ -39,7 +39,7 @@ function closeContextMenu() {
     <div
       class="flex items-center gap-2 px-2 py-1 rounded cursor-pointer group text-sm transition-colors"
       :class="[
-        isActive ? 'bg-emerald-600/20 text-emerald-400' : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'
+        isActive ? 'bg-zinc-700/50 text-zinc-100' : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'
       ]"
       :style="{ paddingLeft: `${depth * 12 + 8}px` }"
       @click="emit('click', node)"

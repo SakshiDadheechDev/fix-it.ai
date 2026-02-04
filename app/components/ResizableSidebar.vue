@@ -99,7 +99,7 @@ onUnmounted(() => {
         class="absolute inset-y-0 w-1 transition-colors"
         :class="[
           position === 'left' ? 'right-0' : 'left-0',
-          isResizing ? 'bg-emerald-500' : 'bg-transparent group-hover:bg-emerald-500/50'
+          isResizing ? 'bg-zinc-500' : 'bg-transparent group-hover:bg-zinc-500/50'
         ]"
       />
     </div>

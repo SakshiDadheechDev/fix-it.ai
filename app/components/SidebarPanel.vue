@@ -24,7 +24,7 @@ const currentModel = computed(() => {
       <!-- Logo & Model -->
       <div class="px-4 py-3 flex items-center justify-between border-b border-zinc-800/50">
         <div class="flex items-center gap-2">
-          <UIcon name="i-heroicons-sparkles" class="w-5 h-5 text-emerald-400" />
+          <UIcon name="i-heroicons-sparkles" class="w-5 h-5 text-zinc-400" />
           <span class="font-semibold text-zinc-200">AI Assistant</span>
         </div>
         <div class="flex items-center gap-1 text-xs text-zinc-500">
@@ -39,7 +39,7 @@ const currentModel = computed(() => {
           @click="activeTab = 'chat'"
           class="flex-1 px-4 py-2.5 text-sm font-medium transition-colors relative"
           :class="activeTab === 'chat' 
-            ? 'text-emerald-400 bg-zinc-800/50' 
+            ? 'text-zinc-100 bg-zinc-800/50' 
             : 'text-zinc-400 hover:text-zinc-300 hover:bg-zinc-800/30'"
         >
           <span class="flex items-center justify-center gap-2">
@@ -48,7 +48,7 @@ const currentModel = computed(() => {
           </span>
           <div 
             v-if="activeTab === 'chat'"
-            class="absolute bottom-0 left-0 right-0 h-0.5 bg-emerald-400"
+            class="absolute bottom-0 left-0 right-0 h-0.5 bg-zinc-100"
           />
         </button>
         
@@ -56,7 +56,7 @@ const currentModel = computed(() => {
           @click="activeTab = 'report'"
           class="flex-1 px-4 py-2.5 text-sm font-medium transition-colors relative"
           :class="activeTab === 'report' 
-            ? 'text-emerald-400 bg-zinc-800/50' 
+            ? 'text-zinc-100 bg-zinc-800/50' 
             : 'text-zinc-400 hover:text-zinc-300 hover:bg-zinc-800/30'"
         >
           <span class="flex items-center justify-center gap-2">
@@ -71,7 +71,7 @@ const currentModel = computed(() => {
           </span>
           <div 
             v-if="activeTab === 'report'"
-            class="absolute bottom-0 left-0 right-0 h-0.5 bg-emerald-400"
+            class="absolute bottom-0 left-0 right-0 h-0.5 bg-zinc-100"
           />
         </button>
       </div>
