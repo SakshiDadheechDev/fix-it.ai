@@ -1082,3 +1082,7 @@ The following provider options are available:
 | Model                     | Aspect Ratios             |
 | ------------------------- | ------------------------- |
 | `imagen-4.0-generate-001` | 1:1, 3:4, 4:3, 9:16, 16:9 |
+
+
+
+use model - gemini-3-flash-preview

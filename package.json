@@ -10,6 +10,8 @@
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
+    "@ai-sdk/google": "^3.0.75",
+    "@ai-sdk/openai-compatible": "^2.0.47",
     "@ai-sdk/vue": "^3.0.69",
     "@codemirror/lang-css": "^6.3.1",
     "@codemirror/lang-html": "^6.4.11",
@@ -19,10 +21,13 @@
     "@codemirror/theme-one-dark": "^6.1.3",
     "@nuxt/ui": "4.4.0",
     "@openrouter/ai-sdk-provider": "^2.1.1",
+    "@pinia/nuxt": "^0.11.3",
     "ai": "^6.0.69",
+    "ai-sdk-ollama": "^3.8.4",
     "codemirror": "^6.0.2",
     "marked": "^17.0.1",
     "nuxt": "^4.3.0",
+    "pinia": "^3.0.4",
     "repomix": "^1.11.1",
     "tailwindcss": "^4.1.18",
     "typescript": "^5.9.3",

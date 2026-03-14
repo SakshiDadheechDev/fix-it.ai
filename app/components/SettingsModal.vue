@@ -1,34 +1,7 @@
 <script setup lang="ts">
 import { config } from '../config.js'
 
-const { settings, isSettingsOpen, closeSettings, hasUserApiKey } = useSettings()
-
-const apiKeyInput = ref(settings.value.openrouterApiKey)
-const showApiKey = ref(false)
-
-// Sync input with settings when modal opens
-watch(isSettingsOpen, (open) => {
-  if (open) {
-    apiKeyInput.value = settings.value.openrouterApiKey
-  }
-})
-
-function saveAndClose() {
-  settings.value.openrouterApiKey = apiKeyInput.value.trim()
-  closeSettings()
-}
-
-function clearKey() {
-  apiKeyInput.value = ''
-  settings.value.openrouterApiKey = ''
-}
-
-// Mask API key for display
-const maskedApiKey = computed(() => {
-  const key = apiKeyInput.value
-  if (!key || key.length < 10) return key
-  return key.substring(0, 6) + '...' + key.substring(key.length - 4)
-})
+const { settings, isSettingsOpen, closeSettings, setModel } = useSettings()
 </script>
 
 <template>
@@ -43,102 +16,41 @@ const maskedApiKey = computed(() => {
             </div>
             <div>
               <h2 class="text-lg font-semibold text-zinc-100">Settings</h2>
-              <p class="text-sm text-zinc-500">Configure your API key and preferences</p>
+              <p class="text-sm text-zinc-500">Model preferences</p>
             </div>
           </div>
-          <UButton
-            icon="i-heroicons-x-mark"
-            color="neutral"
-            variant="ghost"
-            size="sm"
-            @click="closeSettings"
-          />
+          <UButton icon="i-heroicons-x-mark" color="neutral" variant="ghost" size="sm" @click="closeSettings" />
         </div>
 
-        <!-- API Key Section -->
-        <div class="space-y-4">
-          <div>
-            <label class="block text-sm font-medium text-zinc-300 mb-2">
-              OpenRouter API Key
-            </label>
-            <div class="relative">
-              <input
-                v-model="apiKeyInput"
-                :type="showApiKey ? 'text' : 'password'"
-                placeholder="sk-or-v1-..."
-                class="w-full bg-zinc-950 text-zinc-200 text-sm rounded-lg px-4 py-3 pr-20 border border-zinc-700 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500/50 transition-all font-mono"
-              />
-              <div class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                <UButton
-                  :icon="showApiKey ? 'i-heroicons-eye-slash' : 'i-heroicons-eye'"
-                  color="neutral"
-                  variant="ghost"
-                  size="xs"
-                  @click="showApiKey = !showApiKey"
-                />
-                <UButton
-                  v-if="apiKeyInput"
-                  icon="i-heroicons-x-mark"
-                  color="neutral"
-                  variant="ghost"
-                  size="xs"
-                  @click="clearKey"
-                />
+        <!-- Model Selection -->
+        <div class="space-y-3">
+          <label class="block text-sm font-medium text-zinc-300">AI Model</label>
+          <div class="space-y-2">
+            <button
+              v-for="m in config.ai.availableModels"
+              :key="m.id"
+              @click="setModel(m.id)"
+              class="w-full text-left px-4 py-3 rounded-lg border transition-colors"
+              :class="settings.selectedModel === m.id
+                ? 'border-zinc-500 bg-zinc-800 text-zinc-100'
+                : 'border-zinc-700 bg-zinc-950 text-zinc-400 hover:border-zinc-600'"
+            >
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-medium">{{ m.name }}</span>
+                <UIcon v-if="settings.selectedModel === m.id" name="i-heroicons-check" class="w-4 h-4 text-zinc-300" />
               </div>
-            </div>
-            <p class="mt-2 text-xs text-zinc-500">
-              Get your API key from 
-              <a 
-                href="https://openrouter.ai/keys" 
-                target="_blank" 
-                class="text-zinc-400 hover:text-zinc-300 underline"
-              >
-                openrouter.ai/keys
-              </a>
-            </p>
+              <p class="text-xs text-zinc-500 mt-0.5">{{ m.description }}</p>
+            </button>
           </div>
 
-          <!-- Status Indicator -->
-          <div class="flex items-center gap-2 p-3 rounded-lg" :class="hasUserApiKey ? 'bg-zinc-800' : 'bg-zinc-800'">
-            <UIcon 
-              :name="hasUserApiKey ? 'i-heroicons-check-circle' : 'i-heroicons-information-circle'" 
-              class="w-5 h-5"
-              :class="hasUserApiKey ? 'text-zinc-300' : 'text-zinc-400'"
-            />
-            <span class="text-sm" :class="hasUserApiKey ? 'text-zinc-300' : 'text-zinc-400'">
-              {{ hasUserApiKey ? 'Using your API key' : 'Using server API key (if available)' }}
-            </span>
-          </div>
-
-          <!-- Model Info (single model, read-only) -->
-          <div>
-            <label class="block text-sm font-medium text-zinc-300 mb-2">
-              AI Model
-            </label>
-            <div class="w-full bg-zinc-950 text-zinc-200 text-sm rounded-lg px-4 py-3 border border-zinc-700">
-              {{ config.ai.availableModels[0]?.name || 'Arcee Blitz' }}
-            </div>
-            <p class="mt-2 text-xs text-zinc-500">
-              {{ config.ai.availableModels[0]?.description }}
-            </p>
-          </div>
+          <p class="text-xs text-zinc-600 pt-2">
+            API key is configured server-side via environment variable.
+          </p>
         </div>
 
         <!-- Footer -->
-        <div class="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-zinc-800">
-          <UButton
-            color="neutral"
-            variant="ghost"
-            @click="closeSettings"
-          >
-            Cancel
-          </UButton>
-          <UButton
-            color="primary"
-            @click="saveAndClose"
-          >
-            Save Settings
-          </UButton>
+        <div class="flex justify-end mt-6 pt-4 border-t border-zinc-800">
+          <UButton color="primary" @click="closeSettings">Done</UButton>
         </div>
       </div>
     </template>

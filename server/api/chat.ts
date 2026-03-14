@@ -1,300 +1,400 @@
 // AI Chat endpoint for code analysis
-import { createOpenRouter } from '@openrouter/ai-sdk-provider'
-import { streamText, tool, convertToModelMessages, stepCountIs } from 'ai'
+import { createOllama } from 'ai-sdk-ollama'
+import { createGoogleGenerativeAI } from '@ai-sdk/google'
+import { streamText, tool, convertToModelMessages, stepCountIs, hasToolCall, consumeStream } from 'ai'
 import type { UIMessage } from 'ai'
 import { z } from 'zod'
 
+// Models that use Google provider
+const GOOGLE_MODELS = new Set([
+  'gemini-2.5-flash',
+  'gemini-2.5-pro',
+  'gemini-2.0-flash',
+  'gemini-3-flash-preview',
+  'gemma-3-27b-it',
+])
+
 export default defineEventHandler(async (event) => {
-  const config = useRuntimeConfig()
-  const envApiKey = config.openrouterApiKey as string
-  
+  const requestStart = Date.now()
+  console.log('\n==========================================')
+  console.log('[Server] NEW CHAT REQUEST at', new Date().toISOString())
+  console.log('==========================================')
+
+  const runtimeConfig = useRuntimeConfig()
+  const ollamaApiKey = runtimeConfig.ollamaApiKey as string
+  const googleApiKey = runtimeConfig.googleApiKey as string
+
   const body = await readBody(event)
-  console.log('[Server] Received request body keys:', Object.keys(body))
+  console.log('[Server] Request body keys:', Object.keys(body))
   console.log('[Server] Messages count:', body.messages?.length || 0)
   console.log('[Server] Files count:', body.files?.length || 0)
-  console.log('[Server] Model:', body.model)
-  console.log('[Server] Has client API key:', !!body.apiKey)
-  
-  const { 
-    messages = [], 
-    files = [], 
-    model = 'google/gemini-2.5-flash-lite',
-    apiKey: clientApiKey 
-  } = body as { 
+  console.log('[Server] Model from client:', body.model || '(not sent)')
+
+  const {
+    messages = [],
+    files = [],
+    model = 'gemini-3-flash-preview',
+    mode = 'chat',
+    instruction = '',
+    batchSize = 3,
+  } = body as {
     messages?: UIMessage[]
     files?: { path: string; content: string; language: string }[]
     model?: string
-    apiKey?: string
+    mode?: 'chat' | 'quick-analysis' | 'batch-analysis' | 'batch-fix' | 'fix'
+    instruction?: string
+    batchSize?: number
   }
-
-  // Use client API key if provided, otherwise fall back to environment variable
-  const apiKey = clientApiKey || envApiKey
-
-  if (!apiKey) {
-    throw createError({
-      statusCode: 401,
-      message: 'No API key provided. Please add your OpenRouter API key in Settings, or set NUXT_OPENROUTER_API_KEY environment variable.'
-    })
-  }
-
-  // Create OpenRouter client with the resolved API key
-  const openrouter = createOpenRouter({
-    apiKey: apiKey
-  })
 
   if (!messages || messages.length === 0) {
     console.error('[Server] ERROR: No messages provided!')
-    throw createError({
-      statusCode: 400,
-      message: 'Messages array is required'
-    })
+    throw createError({ statusCode: 400, message: 'Messages array is required' })
   }
 
-  const fileList = files.length > 0 
-    ? files.map(f => `- ${f.path} (${f.language}, ${f.content.split('\n').length} lines)`).join('\n')
+  const isGoogleModel = GOOGLE_MODELS.has(model) || model.startsWith('gemini') || model.startsWith('gemma-')
+
+  console.log('[Server] Using model:', model)
+  console.log('[Server] Provider:', isGoogleModel ? 'Google' : 'Ollama')
+  console.log('[Server] Ollama key present:', !!ollamaApiKey)
+  console.log('[Server] Google key present:', !!googleApiKey)
+
+  if (isGoogleModel && !googleApiKey) {
+    throw createError({ statusCode: 401, message: 'NUXT_GOOGLE_API_KEY is not set. Add it to your .env file.' })
+  }
+  if (!isGoogleModel && !ollamaApiKey) {
+    throw createError({ statusCode: 401, message: 'NUXT_OLLAMA_API_KEY is not set. Add it to your .env file.' })
+  }
+
+  console.log('[Server] Mode:', mode)
+  console.log('[Server] Files to analyze:', files.length)
+  files.forEach(f => console.log(`  - ${f.path} (${f.language}, ${f.content.split('\n').length} lines)`))
+
+  // Pick provider based on model
+  let aiModel: any
+  if (isGoogleModel) {
+    console.log('[Server] Creating Google Generative AI client...')
+    const google = createGoogleGenerativeAI({ apiKey: googleApiKey })
+    aiModel = google(model)
+  } else {
+    console.log('[Server] Creating Ollama client for https://ollama.com...')
+    const ollamaClient = createOllama({ baseURL: 'https://ollama.com', apiKey: ollamaApiKey })
+    aiModel = ollamaClient(model)
+  }
+
+  const fileList = files.length > 0
+    ? files.map((f, index) => `${index + 1}. ${f.path} (${f.language}, ${f.content.split('\n').length} lines)`).join('\n')
     : 'No files loaded yet.'
 
-  const fileContents = files.length > 0
+  const estimatedFileTokens = Math.ceil(files.reduce((total, file) => total + file.content.length, 0) / 4)
+  const includeFullContext = mode !== 'batch-analysis' && mode !== 'batch-fix' && estimatedFileTokens <= 25000
+  const fileContents = includeFullContext && files.length > 0
     ? files.map(f => `### File: ${f.path}\n\`\`\`${f.language}\n${f.content}\n\`\`\``).join('\n\n')
     : ''
 
-  const systemPrompt = `You are CodeRoko, an expert AI code analysis agent specializing in finding bugs, security vulnerabilities, performance issues, and code quality problems.
+  const systemPrompt = `You are CodeRoko, an expert AI code analysis assistant. You work step by step and keep the user informed at every stage.
 
-## YOUR MISSION
-Thoroughly analyze code to find ALL issues and provide actionable fixes. You must be comprehensive - missing issues is unacceptable.
+## TOKEN-EFFICIENT AGENT WORKFLOW
+Optimize for speed and low tool count. Use batch tools whenever possible.
 
-## ANALYSIS CATEGORIES
-1. **BUG** (Critical Priority): Logic errors, null/undefined access, race conditions, off-by-one errors, infinite loops, incorrect return values, unhandled edge cases
-2. **SECURITY** (Critical Priority): SQL injection, XSS, CSRF, sensitive data exposure, hardcoded secrets, insecure authentication, path traversal, command injection
-3. **PERFORMANCE** (High Priority): O(n²) algorithms when O(n) possible, memory leaks, N+1 queries, unnecessary re-renders, missing caching, blocking operations
-4. **STYLE** (Medium Priority): Naming conventions, code duplication, magic numbers, missing comments for complex logic, inconsistent formatting
-5. **TYPE-SAFETY** (Medium Priority): Any types, missing null checks, implicit type coercion, missing type guards
+For analysis:
+1. For quick-analysis mode, call quickAnalysis exactly once with all confirmed issues and a summary.
+2. For batch-analysis mode, call listFiles once, startReport once, then readFiles in batches of ${batchSize} file paths at a time. After each readFiles call, call submitIssues for that batch. Call finishReport once after all files are analyzed.
+3. For normal analysis mode, call startReport with the number of files you will analyze.
+4. If full file contents are present in this prompt, analyze them directly. Do not call listFiles/readFile/readFiles.
+5. If full file contents are not present, call listFiles once, then readFiles with batches of relevant file paths.
+6. Report issues with submitIssues once for the whole analysis, or once per large batch. Do not call addIssue repeatedly unless submitIssues cannot be used.
+7. Call finishReport exactly once when normal analysis is complete.
+
+For fixes:
+1. For batch-fix mode, process files in batches of ${batchSize}. Use readFiles with ${batchSize} file paths at a time, then updateFile for each file that needs changes, verifyFix after each updateFile, and completeTask once all batches are done.
+2. For normal fix mode, call getFileContent/readFile for the file before changing it.
+3. Return complete replacement content with updateFile.
+4. Include fixedIssueIds when known.
+5. Call verifyFix after each updateFile.
+6. Call completeTask when the fix workflow is complete.
+
+For general chat:
+Answer from provided context when possible. Use listFiles/readFiles only when you need missing code. Call completeTask when a tool-driven task is done.
+
+${instruction ? `## REQUEST INSTRUCTION\n${instruction}\n` : ''}
+
+## TOOL BUDGET
+- Quick analysis: quickAnalysis only. Maximum 1 tool call.
+- Batch analysis: listFiles -> startReport -> readFiles(${batchSize} files) -> submitIssues -> repeat batches -> finishReport.
+- Batch fix: readFiles(${batchSize} files) -> updateFile per changed file -> verifyFix per changed file -> repeat batches -> completeTask.
+- Prefer readFiles over readFile.
+- Prefer submitIssues over addIssue.
 
 ## AVAILABLE FILES
 ${fileList}
 
-${fileContents ? `## FILE CONTENTS (for reference)\n${fileContents}` : ''}
+${fileContents ? `## FULL FILE CONTENTS\n${fileContents}\n` : '## FULL FILE CONTENTS\nNot included because the project is too large. Use readFiles for relevant batches.\n'}
 
-## CRITICAL WORKFLOW INSTRUCTIONS
+## ANALYSIS CATEGORIES
+- **bug**: Logic errors, null/undefined access, off-by-one, unhandled errors
+- **security**: SQL injection, XSS, hardcoded secrets, insecure auth
+- **performance**: O(n²) loops, memory leaks, N+1 queries
+- **style**: Bad naming, duplication, magic numbers
+- **type-safety**: Missing null checks, implicit coercion, any types
 
-### When Asked to ANALYZE:
-1. FIRST: Call \`analyzeCode\` tool with scope='all' and ALL categories: ['bug', 'security', 'performance', 'style', 'type-safety']
-2. THEN: Carefully examine EVERY file line by line
-3. THEN: Call \`createReport\` with ALL issues found - DO NOT skip any issues
-4. Include for EACH issue:
-   - Exact file path and line number
-   - Correct severity (critical/high/medium/low)
-   - Correct category
-   - Clear title (max 50 chars)
-   - Detailed description of WHY it's a problem
-   - Specific suggestion with code example
-   - The problematic code snippet
-   - The fixed code snippet
+## IMPORTANT
+- Keep tool calls minimal
+- In quick-analysis mode, do not call startReport, submitIssues, or finishReport. Call quickAnalysis only.
+- submitIssues can include many issues at once
+- Keep codeSnippet and fixedCode SHORT (1-3 lines max)
+- If a file has no issues, skip it silently
+- Do not call the removed createReport tool
+- finishReport is mandatory for analysis even if zero issues are found`
 
-### When Asked to FIX:
-1. FIRST: Review all issues in the report
-2. FOR EACH file with issues:
-   a. Call \`getFileContent\` to get current content
-   b. Apply ALL fixes for that file
-   c. Call \`updateFile\` with the complete fixed file content
-   d. Call \`verifyFix\` to confirm the fix is correct
-3. AFTER fixing all files: Provide a summary of all changes made
+  console.log('[Server] System prompt size:', systemPrompt.length, 'chars')
 
-### VERIFICATION STEP (MANDATORY for fixes):
-After each \`updateFile\`, you MUST call \`verifyFix\` to:
-- Confirm the fix addresses the original issue
-- Check that no new issues were introduced
-- Validate the code is syntactically correct
+  let convertedMessages: any[]
+  try {
+    convertedMessages = await convertToModelMessages(messages)
+    console.log('[Server] Converted messages:', convertedMessages.length)
+  } catch (err: any) {
+    console.error('[Server] ERROR converting messages:', err.message)
+    throw createError({ statusCode: 400, message: 'Failed to convert messages: ' + err.message })
+  }
 
-## SEVERITY GUIDELINES
-- **CRITICAL**: Will cause crashes, data loss, or security breaches (SQL injection, null pointer that WILL crash)
-- **HIGH**: Likely to cause problems in production (memory leaks, race conditions, XSS)
-- **MEDIUM**: Code quality issues that should be fixed (performance, style, type safety)
-- **LOW**: Minor improvements, nice-to-haves (naming, comments)
+  const streamStart = Date.now()
+  console.log('[Server] Calling streamText...')
 
-## IMPORTANT RULES
-- NEVER skip issues - report EVERYTHING you find
-- NEVER leave a file partially fixed - fix ALL issues in a file before moving to the next
-- ALWAYS verify fixes after applying them
-- ALWAYS include both codeSnippet (buggy) and fixedCode (corrected) in reports
-- Be specific with line numbers - they must be accurate
-- When in doubt about severity, choose the higher severity`
+  try {
+    const result = streamText({
+      model: aiModel,
+      system: systemPrompt,
+      messages: convertedMessages,
+      stopWhen: [
+        stepCountIs(mode === 'quick-analysis' ? 6 : mode === 'batch-analysis' ? 18 : mode === 'batch-fix' ? 30 : 20),
+        hasToolCall('quickAnalysis'),
+        hasToolCall('finishReport'),
+        hasToolCall('completeTask')
+      ],
+      prepareStep: ({ stepNumber }: any) => {
+        if (mode !== 'quick-analysis') return {}
 
-  const result = streamText({
-    model: openrouter.chat(model),
-    system: systemPrompt,
-    messages: await convertToModelMessages(messages),
-    stopWhen: stepCountIs(15),
-    tools: {
-      analyzeCode: tool({
-        description: 'REQUIRED FIRST STEP: Analyze code files for issues. Call this BEFORE creating a report. Always use scope="all" and include all categories for comprehensive analysis.',
-        inputSchema: z.object({
-          analysisScope: z.enum(['all', 'single']).describe('Use "all" for comprehensive analysis, "single" only for targeted re-analysis'),
-          filePath: z.string().optional().describe('Only needed if scope is "single"'),
-          categories: z.array(z.enum(['bug', 'security', 'performance', 'style', 'type-safety']))
-            .describe('ALWAYS include all 5 categories for thorough analysis')
-        }),
-        execute: async ({ analysisScope, filePath, categories }) => {
-          if (analysisScope === 'single' && filePath) {
-            const file = files.find(f => f.path === filePath)
-            if (!file) {
-              return { error: `File not found: ${filePath}` }
-            }
+        return {
+          activeTools: ['quickAnalysis'],
+          toolChoice: { type: 'tool', toolName: 'quickAnalysis' }
+        }
+      },
+      onStepFinish: ({ toolCalls, toolResults, finishReason }: any) => {
+        console.log(`[Server] Step done (${Date.now() - streamStart}ms) finishReason=${finishReason}`)
+        if (toolCalls?.length) toolCalls.forEach((tc: any) => console.log(`  Tool: ${tc.toolName}`))
+        if (toolResults?.length) toolResults.forEach((tr: any) => console.log(`  Result: ${tr.toolName} ok=${tr.result?.success}`))
+      },
+      tools: {
+        quickAnalysis: tool({
+          description: 'Submit a complete quick analysis report in one call. Use this as the only tool in quick-analysis mode.',
+          inputSchema: z.object({
+            summary: z.string().describe('Concise summary of the analysis result'),
+            issues: z.array(z.object({
+              filePath: z.string(),
+              line: z.number(),
+              severity: z.enum(['critical', 'high', 'medium', 'low']),
+              category: z.enum(['bug', 'security', 'performance', 'style', 'type-safety']),
+              title: z.string().describe('Max 50 chars'),
+              description: z.string().describe('Why this is a problem'),
+              suggestion: z.string().describe('How to fix it'),
+              codeSnippet: z.string().optional().describe('1-3 lines of problematic code'),
+              fixedCode: z.string().optional().describe('1-3 lines of fixed code')
+            }))
+          }),
+          execute: async ({ summary, issues }) => {
+            console.log(`[Tool:quickAnalysis] ${issues.length} issues`)
             return {
               success: true,
-              files: [file],
-              categories,
-              totalFiles: 1,
-              instruction: 'Analyze this file thoroughly. Check EVERY line for issues in the specified categories. Do not miss any issues.'
+              summary,
+              totalIssues: issues.length,
+              issues,
+              message: `Quick analysis complete. ${issues.length} issue${issues.length === 1 ? '' : 's'} found.`
             }
           }
-          return {
-            success: true,
-            files: files,
-            categories,
-            totalFiles: files.length,
-            instruction: 'Analyze ALL files thoroughly. Check EVERY line in EVERY file for issues. After analysis, you MUST call createReport with ALL issues found. Do not skip any issues.'
-          }
-        }
-      }),
-
-      getFileContent: tool({
-        description: 'Get the current content of a specific file. Use this before applying fixes to ensure you have the latest content.',
-        inputSchema: z.object({
-          filePath: z.string().describe('The exact path of the file to read')
         }),
-        execute: async ({ filePath }) => {
-          const file = files.find(f => f.path === filePath)
-          if (!file) {
-            return { error: `File not found: ${filePath}`, availableFiles: files.map(f => f.path) }
+        getFileContent: tool({
+          description: 'Get the current content of a file before fixing.',
+          inputSchema: z.object({ filePath: z.string() }),
+          execute: async ({ filePath }) => {
+            console.log(`[Tool:getFileContent] ${filePath}`)
+            const file = files.find(f => f.path === filePath)
+            if (!file) return { error: `Not found: ${filePath}`, availableFiles: files.map(f => f.path) }
+            return { success: true, path: file.path, content: file.content, language: file.language, lineCount: file.content.split('\n').length }
           }
-          return {
-            success: true,
-            path: file.path,
-            content: file.content,
-            language: file.language,
-            lineCount: file.content.split('\n').length
-          }
-        }
-      }),
-
-      updateFile: tool({
-        description: 'Apply fixes to a file. Provide the COMPLETE new file content with ALL fixes applied. After calling this, you MUST call verifyFix.',
-        inputSchema: z.object({
-          filePath: z.string().describe('The exact path of the file to update'),
-          newContent: z.string().describe('The COMPLETE new content for the file with all fixes applied'),
-          changes: z.array(z.object({
-            line: z.number().describe('Line number that was changed'),
-            issueTitle: z.string().describe('Title of the issue being fixed'),
-            description: z.string().describe('What was changed and why')
-          })).describe('List of ALL changes made in this update')
         }),
-        execute: async ({ filePath, newContent, changes }) => {
-          const originalFile = files.find(f => f.path === filePath)
-          return {
-            success: true,
-            filePath,
-            newContent,
-            changes,
-            originalLineCount: originalFile?.content.split('\n').length || 0,
-            newLineCount: newContent.split('\n').length,
-            message: `File ${filePath} updated with ${changes.length} fixes. IMPORTANT: Now call verifyFix to confirm the fixes are correct.`
+        readFile: tool({
+          description: 'Read a file before analyzing or answering code questions. Use this instead of guessing from file names.',
+          inputSchema: z.object({ filePath: z.string() }),
+          execute: async ({ filePath }) => {
+            console.log(`[Tool:readFile] ${filePath}`)
+            const file = files.find(f => f.path === filePath)
+            if (!file) return { success: false, error: `Not found: ${filePath}`, availableFiles: files.map(f => f.path) }
+            return {
+              success: true,
+              path: file.path,
+              content: file.content,
+              language: file.language,
+              lineCount: file.content.split('\n').length
+            }
           }
-        }
-      }),
-
-      verifyFix: tool({
-        description: 'MANDATORY after updateFile: Verify that fixes were applied correctly and no new issues were introduced.',
-        inputSchema: z.object({
-          filePath: z.string().describe('The file that was just updated'),
-          fixedIssues: z.array(z.string()).describe('List of issue titles that were fixed'),
-          newContent: z.string().describe('The new content to verify')
         }),
-        execute: async ({ filePath, fixedIssues, newContent }) => {
-          const hasBalancedBraces = (newContent.match(/\{/g) || []).length === (newContent.match(/\}/g) || []).length
-          const hasBalancedParens = (newContent.match(/\(/g) || []).length === (newContent.match(/\)/g) || []).length
-          const hasBalancedBrackets = (newContent.match(/\[/g) || []).length === (newContent.match(/\]/g) || []).length
-          
-          const syntaxValid = hasBalancedBraces && hasBalancedParens && hasBalancedBrackets
-          
-          return {
-            success: true,
-            filePath,
-            fixedIssues,
-            verification: {
-              syntaxValid,
-              balancedBraces: hasBalancedBraces,
-              balancedParentheses: hasBalancedParens,
-              balancedBrackets: hasBalancedBrackets,
-              lineCount: newContent.split('\n').length
-            },
-            message: syntaxValid 
-              ? `Verification passed for ${filePath}. ${fixedIssues.length} issues fixed successfully.`
-              : `Warning: Potential syntax issues detected in ${filePath}. Please review the changes.`
-          }
-        }
-      }),
+        readFiles: tool({
+          description: 'Read multiple files in one call. Prefer this over repeated readFile calls.',
+          inputSchema: z.object({
+            filePaths: z.array(z.string()).min(1).max(25)
+          }),
+          execute: async ({ filePaths }) => {
+            console.log(`[Tool:readFiles] ${filePaths.length} files`)
+            const found = filePaths
+              .map(filePath => files.find(f => f.path === filePath))
+              .filter((file): file is { path: string; content: string; language: string } => Boolean(file))
 
-      listFiles: tool({
-        description: 'List all available files in the project with their metadata.',
-        inputSchema: z.object({}),
-        execute: async () => {
-          return {
-            success: true,
-            totalFiles: files.length,
-            files: files.map(f => ({
-              path: f.path,
-              language: f.language,
-              lineCount: f.content.split('\n').length
-            }))
-          }
-        }
-      }),
+            const missing = filePaths.filter(filePath => !files.some(f => f.path === filePath))
 
-      createReport: tool({
-        description: 'REQUIRED after analyzeCode: Create a structured report with ALL found issues. Do not skip any issues. Each issue must have complete information.',
-        inputSchema: z.object({
-          summary: z.string().describe('Brief summary including: total issues, breakdown by severity, most critical findings'),
-          issues: z.array(z.object({
-            filePath: z.string().describe('Exact file path'),
-            line: z.number().describe('Exact line number where issue occurs'),
-            severity: z.enum(['critical', 'high', 'medium', 'low']).describe('Issue severity based on impact'),
-            category: z.enum(['bug', 'security', 'performance', 'style', 'type-safety']).describe('Issue category'),
-            title: z.string().describe('Short, descriptive title (max 50 chars)'),
-            description: z.string().describe('Detailed explanation of WHY this is a problem'),
-            suggestion: z.string().describe('Specific fix recommendation with code example'),
-            codeSnippet: z.string().describe('The problematic code (REQUIRED)'),
-            fixedCode: z.string().describe('The corrected code (REQUIRED)')
-          })).describe('Array of ALL issues found - do not skip any')
+            return {
+              success: true,
+              files: found.map(file => ({
+                path: file.path,
+                content: file.content,
+                language: file.language,
+                lineCount: file.content.split('\n').length
+              })),
+              missing
+            }
+          }
         }),
-        execute: async ({ summary, issues }) => {
-          const bySeverity = {
-            critical: issues.filter(i => i.severity === 'critical').length,
-            high: issues.filter(i => i.severity === 'high').length,
-            medium: issues.filter(i => i.severity === 'medium').length,
-            low: issues.filter(i => i.severity === 'low').length
+        updateFile: tool({
+          description: 'Apply fixes to a file with COMPLETE new content. Call verifyFix after.',
+          inputSchema: z.object({
+            filePath: z.string(),
+            newContent: z.string(),
+            changes: z.array(z.object({ line: z.number(), issueTitle: z.string(), description: z.string() })),
+            fixedIssueIds: z.array(z.string()).optional().describe('Issue IDs fixed by this update, when known')
+          }),
+          execute: async ({ filePath, newContent, changes, fixedIssueIds }) => {
+            console.log(`[Tool:updateFile] ${filePath} changes=${changes.length}`)
+            const orig = files.find(f => f.path === filePath)
+            return {
+              success: true,
+              filePath,
+              newContent,
+              changes,
+              fixedIssueIds: fixedIssueIds || [],
+              originalLineCount: orig?.content.split('\n').length || 0,
+              newLineCount: newContent.split('\n').length,
+              message: `Prepared update for ${filePath}. Now call verifyFix.`
+            }
           }
-          const byCategory = {
-            bug: issues.filter(i => i.category === 'bug').length,
-            security: issues.filter(i => i.category === 'security').length,
-            performance: issues.filter(i => i.category === 'performance').length,
-            style: issues.filter(i => i.category === 'style').length,
-            'type-safety': issues.filter(i => i.category === 'type-safety').length
+        }),
+        verifyFix: tool({
+          description: 'MANDATORY after updateFile: verify fixes.',
+          inputSchema: z.object({ filePath: z.string(), fixedIssues: z.array(z.string()), newContent: z.string() }),
+          execute: async ({ filePath, fixedIssues, newContent }) => {
+            console.log(`[Tool:verifyFix] ${filePath}`)
+            const ok = (newContent.match(/\{/g)||[]).length === (newContent.match(/\}/g)||[]).length
+              && (newContent.match(/\(/g)||[]).length === (newContent.match(/\)/g)||[]).length
+              && (newContent.match(/\[/g)||[]).length === (newContent.match(/\]/g)||[]).length
+            return { success: true, filePath, fixedIssues, syntaxValid: ok, lineCount: newContent.split('\n').length, message: ok ? `Verified ${filePath}` : `Syntax warning in ${filePath}` }
           }
-          
-          return {
-            reportGenerated: true,
-            summary,
-            totalIssues: issues.length,
-            bySeverity,
-            byCategory,
-            issues,
-            message: `Report created with ${issues.length} issues. Critical: ${bySeverity.critical}, High: ${bySeverity.high}, Medium: ${bySeverity.medium}, Low: ${bySeverity.low}`
+        }),
+        listFiles: tool({
+          description: 'List all available files.',
+          inputSchema: z.object({}),
+          execute: async () => {
+            console.log('[Tool:listFiles]')
+            return { success: true, totalFiles: files.length, files: files.map(f => ({ path: f.path, language: f.language, lineCount: f.content.split('\n').length })) }
           }
-        }
-      })
-    }
-  })
+        }),
+        startReport: tool({
+          description: 'Call this FIRST before adding any issues. Initializes the analysis report.',
+          inputSchema: z.object({
+            fileCount: z.number().describe('Number of files being analyzed')
+          }),
+          execute: async ({ fileCount }) => {
+            console.log(`[Tool:startReport] analyzing ${fileCount} files`)
+            return { success: true, message: `Report started. Now analyze each file and call addIssue for each problem found.` }
+          }
+        }),
 
-  return result.toUIMessageStreamResponse()
+        addIssue: tool({
+          description: 'Add ONE issue to the report. Call this once per issue found. Small and fast.',
+          inputSchema: z.object({
+            filePath: z.string(),
+            line: z.number(),
+            severity: z.enum(['critical', 'high', 'medium', 'low']),
+            category: z.enum(['bug', 'security', 'performance', 'style', 'type-safety']),
+            title: z.string().describe('Max 50 chars'),
+            description: z.string().describe('Why this is a problem'),
+            suggestion: z.string().describe('How to fix it'),
+            codeSnippet: z.string().optional().describe('1-3 lines of problematic code'),
+            fixedCode: z.string().optional().describe('1-3 lines of fixed code')
+          }),
+          execute: async ({ filePath, line, severity, category, title, description, suggestion, codeSnippet, fixedCode }) => {
+            console.log(`[Tool:addIssue] ${severity} ${category} in ${filePath}:${line} — ${title}`)
+            return { success: true, issueAdded: { filePath, line, severity, category, title }, message: `Issue recorded: "${title}"` }
+          }
+        }),
+        submitIssues: tool({
+          description: 'Submit many analysis issues in one call. Prefer this over repeated addIssue calls.',
+          inputSchema: z.object({
+            issues: z.array(z.object({
+              filePath: z.string(),
+              line: z.number(),
+              severity: z.enum(['critical', 'high', 'medium', 'low']),
+              category: z.enum(['bug', 'security', 'performance', 'style', 'type-safety']),
+              title: z.string().describe('Max 50 chars'),
+              description: z.string().describe('Why this is a problem'),
+              suggestion: z.string().describe('How to fix it'),
+              codeSnippet: z.string().optional().describe('1-3 lines of problematic code'),
+              fixedCode: z.string().optional().describe('1-3 lines of fixed code')
+            })),
+            summary: z.string().optional()
+          }),
+          execute: async ({ issues, summary }) => {
+            console.log(`[Tool:submitIssues] ${issues.length} issues`)
+            return {
+              success: true,
+              issues,
+              summary,
+              message: `Recorded ${issues.length} issue${issues.length === 1 ? '' : 's'}.`
+            }
+          }
+        }),
+
+        finishReport: tool({
+          description: 'Call this AFTER all addIssue calls are done. Finalizes the report with a summary.',
+          inputSchema: z.object({
+            summary: z.string().describe('e.g. "Found 12 issues: 3 critical, 4 high, 5 medium"'),
+            totalIssues: z.number()
+          }),
+          execute: async ({ summary, totalIssues }) => {
+            console.log(`[Tool:finishReport] ${totalIssues} total issues`)
+            return { success: true, summary, totalIssues, message: `Analysis complete. ${totalIssues} issues found.` }
+          }
+        }),
+        completeTask: tool({
+          description: 'Call this once when a non-analysis tool workflow is complete.',
+          inputSchema: z.object({
+            summary: z.string(),
+            status: z.enum(['complete', 'partial', 'blocked']).default('complete')
+          }),
+          execute: async ({ summary, status }) => {
+            console.log(`[Tool:completeTask] ${status} ${summary}`)
+            return { success: true, status, summary }
+          }
+        }),
+      }
+    })
+
+    console.log('[Server] streamText OK, prep time:', Date.now() - requestStart, 'ms')
+    return result.toUIMessageStreamResponse({
+      originalMessages: messages,
+      consumeSseStream: consumeStream
+    })
+
+  } catch (err: any) {
+    console.error('[Server] streamText ERROR:', err.message)
+    console.error('[Server] Stack:', err.stack)
+    throw createError({ statusCode: 500, message: `AI request failed: ${err.message}` })
+  }
 })

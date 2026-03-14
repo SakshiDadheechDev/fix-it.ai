@@ -11,20 +11,38 @@ export const config = {
 
   // AI Model Configuration
   ai: {
-    // Available models for OpenRouter
+    // Available models via Ollama (ollama.com cloud)
     availableModels: [
+
       {
-        id: 'arcee-ai/arcee-blitz',
-        name: 'Arcee Blitz',
-        provider: 'Arcee AI',
-        description: 'Fast and capable model for code analysis',
-        free: true,
+        id: 'qwen3-coder:480b-cloud',
+        name: 'Qwen3 Coder 480B',
+        provider: 'Ollama Cloud',
+        description: 'Best for code analysis — large cloud model',
+        free: false,
         supportsTools: true
-      }
+      },
+      {
+        id: 'gpt-oss:120b-cloud',
+        name: 'GPT OSS 120B',
+        provider: 'Ollama Cloud',
+        description: 'Complex reasoning and code analysis',
+        free: false,
+        supportsTools: true
+      },
+            {
+        id: 'gemini-3-flash-preview',
+        name: 'Gemini 3 Flash',
+        provider: 'Google',
+        description: 'Fast Google model — great for code analysis',
+        free: false,
+        supportsTools: true
+      },
+
     ],
 
     // Default model to use
-    defaultModel: 'arcee-ai/arcee-blitz',
+    defaultModel: 'qwen3-coder:480b-cloud',
 
     // Maximum tokens for responses
     maxTokens: 4096,

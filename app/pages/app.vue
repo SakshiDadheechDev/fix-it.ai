@@ -3,13 +3,13 @@ import { config } from '../config.js'
 
 // Main page component for FixItAI
 const { currentReport } = useAnalysis()
-const { settings, openSettings, hasUserApiKey } = useSettings()
+const { settings, openSettings } = useSettings()
 
 // Get current model for status bar
 const currentModel = computed(() => {
   const modelId = settings.value.selectedModel
   const modelInfo = config.ai.availableModels.find((m: any) => m.id === modelId)
-  return modelInfo?.name?.split('(')[0]?.trim() || 'AI Model'
+  return modelInfo?.name || modelId
 })
 </script>
 
@@ -17,7 +17,7 @@ const currentModel = computed(() => {
   <div class="h-screen flex flex-col bg-zinc-950 text-zinc-100 overflow-hidden">
     <!-- Settings Modal -->
     <SettingsModal />
-    
+
     <!-- Top Bar -->
     <header class="h-12 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between px-4 flex-shrink-0">
       <div class="flex items-center gap-3">
@@ -34,15 +34,11 @@ const currentModel = computed(() => {
           icon="i-heroicons-cog-6-tooth"
           size="sm"
           color="neutral"
-          :variant="hasUserApiKey ? 'ghost' : 'soft'"
+          variant="ghost"
           title="Settings"
           @click="openSettings"
-        >
-          <template v-if="!hasUserApiKey">
-            <span class="text-xs ml-1">Add API Key</span>
-          </template>
-        </UButton>
-        
+        />
+
         <!-- GitHub Link -->
         <UButton
           icon="i-simple-icons-github"
@@ -50,10 +46,10 @@ const currentModel = computed(() => {
           color="neutral"
           variant="ghost"
           title="GitHub"
-          to="https://github.com"
+          to="https://github.com/sakshi26dadheech"
           target="_blank"
         />
-        
+
         <!-- Help -->
         <UButton
           icon="i-heroicons-question-mark-circle"

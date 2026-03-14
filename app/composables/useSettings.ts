@@ -1,45 +1,42 @@
-// Settings composable for API key and preferences management
-import { ref, watch } from 'vue'
+// Settings composable - model preference only, API key is server-side via env
+import { ref, watch, computed } from 'vue'
 
 const STORAGE_KEY = 'fixitai:settings'
 
 export interface AppSettings {
-  openrouterApiKey: string
   selectedModel: string
 }
 
 const defaultSettings: AppSettings = {
-  openrouterApiKey: '',
-  selectedModel: 'arcee-ai/arcee-blitz'
+  selectedModel: 'gemini-3-flash-preview'
 }
 
-// Load settings from localStorage
 function loadSettings(): AppSettings {
-  if (typeof window === 'undefined') {
-    return { ...defaultSettings }
-  }
-  
+  if (typeof window === 'undefined') return { ...defaultSettings }
   try {
+    // Clear old separate model key if it exists
+    localStorage.removeItem('fixitai:model')
     const stored = localStorage.getItem(STORAGE_KEY)
     if (stored) {
       const parsed = JSON.parse(stored)
+      // If stored model is an old OpenRouter model, reset to default
+      const validIds = ['gemini-3-flash-preview', 'gemini-2.5-flash', 'gemma4:31b-cloud', 'qwen3-coder:480b-cloud', 'gpt-oss:120b-cloud']
+      if (parsed.selectedModel && !validIds.includes(parsed.selectedModel)) {
+        parsed.selectedModel = defaultSettings.selectedModel
+      }
       return { ...defaultSettings, ...parsed }
     }
   } catch (e) {
     console.error('Failed to load settings:', e)
   }
-  
   return { ...defaultSettings }
 }
 
-// Global state (singleton)
 const settings = ref<AppSettings>(loadSettings())
 const isSettingsOpen = ref(false)
 
-// Save settings to localStorage
 function saveSettings() {
   if (typeof window === 'undefined') return
-  
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings.value))
   } catch (e) {
@@ -47,52 +44,31 @@ function saveSettings() {
   }
 }
 
-// Watch for changes and auto-save
 watch(settings, saveSettings, { deep: true })
 
 export function useSettings() {
-  // Check if user has set their own API key
-  const hasUserApiKey = computed(() => !!settings.value.openrouterApiKey)
-  
-  // Actions
-  function setApiKey(apiKey: string) {
-    settings.value.openrouterApiKey = apiKey.trim()
-  }
-  
   function setModel(modelId: string) {
     settings.value.selectedModel = modelId
   }
-  
+
   function openSettings() {
     isSettingsOpen.value = true
   }
-  
+
   function closeSettings() {
     isSettingsOpen.value = false
   }
-  
-  function clearApiKey() {
-    settings.value.openrouterApiKey = ''
-  }
-  
-  function getApiKey() {
-    return settings.value.openrouterApiKey
-  }
-  
+
   function getModel() {
     return settings.value.selectedModel
   }
-  
+
   return {
     settings,
     isSettingsOpen,
-    hasUserApiKey,
-    setApiKey,
     setModel,
     openSettings,
     closeSettings,
-    clearApiKey,
-    getApiKey,
     getModel
   }
 }
